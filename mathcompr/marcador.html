@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="es-PR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#17235a">
+<title>Resultados de la Olimpiada de Matemáticas · Grupo MATHCOM PR</title>
+<meta name="mathcom-visor" content="1">
+<meta name="application-name" content="Grupo MATHCOM PR">
+<meta name="description" content="Clasificaciones por nivel y Copa de escuelas de la Olimpiada de Matemáticas.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PR">
+<meta property="og:site_name" content="Grupo MATHCOM PR">
+<meta property="og:title" content="Resultados de la Olimpiada de Matemáticas">
+<meta property="og:description" content="Consulta las clasificaciones por nivel y la Copa de escuelas.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Resultados de la Olimpiada de Matemáticas">
+<meta name="twitter:description" content="Clasificaciones por nivel y Copa de escuelas · Grupo MATHCOM PR">
+<style>
+:root { color-scheme: light; --azul: #17235a; --oro: #c9962b; --texto: #141b36; --sec: #505e79; --linea: #ccd4e3; --fondo: #eef1f7; --numeros: "Bahnschrift", "DIN Alternate", "Arial Narrow", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.44 "Segoe UI", system-ui, sans-serif; }
+[hidden] { display: none !important; }
+header { background: var(--azul); color: white; border-bottom: 4px solid var(--oro); }
+.cab, main { max-width: 110rem; margin: 0 auto; padding-inline: clamp(.85rem, 3vw, 3rem); }
+.cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .3rem 1rem; padding-block: .85rem; }
+.cab strong { font: 650 1.08rem/1.3 var(--numeros); }
+.cab span { font-size: .91rem; }
+main { padding-block: clamp(1.1rem, 3vw, 2.6rem); }
+h1 { margin: 0; color: var(--azul); font: 650 clamp(1.8rem, 4vw, 3.6rem)/1.15 var(--numeros); overflow-wrap: anywhere; }
+.toolbar, .categorias, .acciones, .mando { display: flex; flex-wrap: wrap; align-items: center; }
+.toolbar { justify-content: space-between; gap: .65rem 1rem; margin: 1.15rem 0 1.65rem; }
+.categorias, .acciones { gap: .35rem; }
+.mando { gap: .4rem; font-size: .93rem; margin-right: .25rem; }
+button, select { font: inherit; border: 1px solid #8998b6; color: var(--azul); background: white; border-radius: .35rem; min-height: 2.65rem; padding: .39rem .72rem; cursor: pointer; }
+button:hover, select:hover { border-color: var(--azul); }
+button:focus-visible, select:focus-visible, .deslizar:focus-visible { outline: 3px solid #955900; outline-offset: 2px; }
+.categorias button[aria-pressed="true"], #rotar[aria-pressed="true"] { background: var(--azul); color: white; border-color: var(--azul); }
+.categorias button { font-weight: 600; }
+select { padding-right: .3rem; }
+h2 { margin: 0; font: 650 clamp(1.5rem, 3vw, 2.7rem)/1.15 var(--numeros); color: var(--azul); }
+.titulo { display: flex; align-items: baseline; flex-wrap: wrap; gap: .35rem 1.35rem; border-bottom: 3px solid var(--oro); padding-bottom: .6rem; margin-bottom: .85rem; }
+.titulo p { margin: 0; color: var(--sec); }
+.deslizar { width: 100%; overflow-x: auto; border: 1px solid var(--linea); border-radius: .35rem; background: white; }
+table { border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums; }
+td, th { padding: .52em .55em; text-align: center; border-bottom: 1px solid var(--linea); }
+thead th { color: var(--azul); background: #e3e9f5; font-size: .9em; white-space: nowrap; }
+tbody tr:last-child > * { border-bottom: none; }
+tbody tr:nth-child(even) { background: #f7f9fc; }
+.escuela { text-align: left; min-width: 8rem; overflow-wrap: anywhere; }
+.total { background: #f5edda; color: var(--azul); font-weight: 700; }
+thead .total { background: #eadbb9; }
+.bloque { border-right: 2px solid var(--linea); }
+.pos { display: inline-grid; min-width: 2em; min-height: 1.65em; place-items: center; font-weight: 700; border-radius: .2rem; }
+.p1 { background: #e6c679; color: #282216; } .p2 { background: #c4ccda; color: #20283a; } .p3 { background: #aa714f; color: white; }
+.emp, .detalle { font-size: .82em; color: var(--sec); }
+.emp { display: block; }
+tr.inactiva { background: #eeeff1 !important; color: #4d5361; }
+tr.descalificada { background: #fae9e7 !important; color: #7f231e; }
+tr.inactiva .total { background: transparent; color: inherit; }
+.motivo { font-size: .82em; font-weight: 650; }
+#notas { padding-left: 1.25rem; color: var(--sec); }
+#publicacion { margin: 1.1rem 0 0; font-size: .88rem; color: var(--sec); }
+#publicacion.error { color: #853510; }
+.aviso { border-left: 3px solid var(--oro); padding: .7rem .9rem; background: white; }
+html:fullscreen { background: var(--fondo); overflow-y: auto; }
+@media (min-width: 80rem) { table { font-size: clamp(1rem, 1.25vw, 1.65rem); } }
+@media (max-width: 39rem) { .toolbar { margin: 1rem 0 1.2rem; } button, select { min-height: 44px; } .acciones { row-gap: .5rem; } td, th { padding: .5em .42em; } }
+@media print { header, .toolbar, #publicacion { display: none !important; } body, main { background: white; padding: 0; } .deslizar { overflow: visible; border: none; } table { font-size: 9pt; } .titulo { margin-top: 1rem; } }
+</style>
+</head>
+<body>
+<header><div class="cab"><strong>Grupo MATHCOM PR</strong><span>Resultados públicos</span></div></header>
+<main>
+<h1 id="evento">Resultados de la competencia</h1>
+<div id="herramientas" class="toolbar" hidden>
+<div class="categorias" role="group" aria-label="Categoría">
+<button type="button" data-seccion="elemental" aria-pressed="true">Elemental</button>
+<button type="button" data-seccion="intermedia" aria-pressed="false">Intermedia</button>
+<button type="button" data-seccion="superior" aria-pressed="false">Superior</button>
+<button type="button" data-seccion="copa" aria-pressed="false">Copa</button>
+</div>
+<div class="acciones">
+<label id="control-orden" class="mando">Orden <select id="orden"><option value="posicion">Por posición</option><option value="mesa">Por número de mesa</option></select></label>
+<label class="mando">Tiempo por categoría <select id="segundos"><option value="5">5 s</option><option value="10">10 s</option><option value="15" selected>15 s</option><option value="20">20 s</option><option value="25">25 s</option><option value="30">30 s</option><option value="35">35 s</option><option value="40">40 s</option><option value="45">45 s</option><option value="50">50 s</option><option value="55">55 s</option><option value="60">60 s</option></select></label>
+<button type="button" id="rotar" aria-pressed="false">Iniciar rotación</button>
+<button type="button" id="pantalla" hidden>Pantalla completa</button>
+</div></div>
+<p id="mensaje" class="aviso" role="status">Cargando los resultados…</p>
+<section id="marcador" aria-labelledby="categoria" hidden>
+<div class="titulo"><h2 id="categoria"></h2><p id="estado"></p></div>
+<div id="resultados"></div><p id="titulo-notas" hidden>Mesas pendientes de asignar a una escuela</p><ul id="notas" hidden></ul>
+</section>
+<p id="publicacion" role="status"></p>
+</main>
+<script>
+(function () {
+  'use strict';
+  const porId = id => document.getElementById(id);
+  const nombres = { elemental: 'Elemental', intermedia: 'Intermedia', superior: 'Superior', copa: 'Copa' };
+  const categorias = Object.keys(nombres);
+  const botones = Array.from(document.querySelectorAll('[data-seccion]'));
+  // El visor estático recibe solo el identificador público. Las direcciones anteriores siguen abriendo el mismo marcador.
+  const archivoPublico = location.pathname.endsWith('/marcador.html');
+  const ruta = archivoPublico ? /^#evento=([0-9a-f]{32})$/.exec(location.hash) : location.pathname.match(/^\/v\/([0-9a-f]{32})\/?$/);
+  const servicio = archivoPublico ? 'https://priml-marcador.grassyclock.chatgpt.site' : '';
+  const controles = porId('herramientas'), marcador = porId('marcador'), mensaje = porId('mensaje');
+  const rotar = porId('rotar'), orden = porId('orden'), pantalla = porId('pantalla');
+  const duracion = porId('segundos');
+  const claveDuracion = 'mathcom_visor_segundos';
+  let seccion = null, datos = null, revision = null, hora = '', consultando = false;
+  let rotacionActiva = false, relojRotacion = null, segundos = 15;
+  function segundosValidos(n) { return Number.isInteger(n) && n >= 5 && n <= 60 && n % 5 === 0; }
+  try {
+    const guardados = Number(localStorage.getItem(claveDuracion));
+    if (segundosValidos(guardados)) segundos = guardados;
+  } catch (_) { /* El control también funciona sin almacenamiento. */ }
+  duracion.value = String(segundos);
+
+  function crear(tag, texto, clase) {
+    const nodo = document.createElement(tag);
+    if (texto != null) nodo.textContent = texto;
+    if (clase) nodo.className = clase;
+    return nodo;
+  }
+  function cabecera(fila, texto, clase, alcance) {
+    const th = crear('th', texto, clase);
+    th.scope = alcance || 'col';
+    fila.append(th);
+    return th;
+  }
+  function celda(fila, texto, clase) {
+    const td = crear('td', texto, clase);
+    fila.append(td);
+    return td;
+  }
+  function posicion(fila, r) {
+    const td = celda(fila);
+    if (r.estado !== 'activa') {
+      const motivo = { ausente: 'No se presentó', descalificada: 'Descalificada', 'sin-activas': 'Sin mesas activas' };
+      td.append(crear('span', motivo[r.estado] || 'Sin posición', 'motivo'));
+      fila.className = r.estado === 'descalificada' ? 'inactiva descalificada' : 'inactiva';
+    } else if (r.pos == null) {
+      td.textContent = '—';
+    } else {
+      const clase = [1, 2, 3].includes(r.pos) ? 'pos p' + r.pos : 'pos';
+      td.append(crear('span', r.pos, clase));
+      if (r.empate) td.append(crear('span', 'empate', 'emp'));
+    }
+  }
+  function tabla(copa, apartado) {
+    const region = crear('div', null, 'deslizar'), tabla = crear('table');
+    region.setAttribute('role', 'region');
+    region.setAttribute('aria-labelledby', 'categoria');
+    region.tabIndex = 0;
+    const cab = tabla.createTHead().insertRow(), cuerpo = tabla.createTBody();
+    cabecera(cab, 'Posición');
+    if (copa) {
+      cabecera(cab, 'Escuela', 'escuela');
+      ['Elemental', 'Intermedia', 'Superior'].forEach(t => cabecera(cab, t));
+      cabecera(cab, 'Total', 'total');
+      cabecera(cab, 'Mesas');
+    } else {
+      cabecera(cab, 'Mesa');
+      if (datos.mostrarEscuelas) cabecera(cab, 'Escuela', 'escuela');
+      for (let j = 1; j <= 10; j++) cabecera(cab, 'P' + j, j === 5 ? 'bloque' : '').title = 'Problema ' + j;
+      cabecera(cab, 'Total', 'total');
+      if (apartado.desempates) ['D1', 'D2'].forEach((t,i) => { cabecera(cab, t).title = 'Desempate ' + (i + 1); });
+    }
+    const filas = !copa && orden.value === 'mesa' ? apartado.filas.slice().sort((a,b) => a.mesa - b.mesa) : apartado.filas;
+    for (const r of filas) {
+      const tr = cuerpo.insertRow();
+      posicion(tr, r);
+      if (copa) {
+        cabecera(tr, r.escuela, 'escuela', 'row');
+        for (const puntos of r.puntos) celda(tr, puntos == null ? '—' : puntos);
+        celda(tr, r.total == null ? '—' : r.total, 'total');
+        const mesas = celda(tr, r.mesas), incidencias = [];
+        if (r.ausentes) incidencias.push(r.ausentes + (r.ausentes === 1 ? ' ausente' : ' ausentes'));
+        if (r.descalificadas) incidencias.push(r.descalificadas + (r.descalificadas === 1 ? ' descalificada' : ' descalificadas'));
+        if (incidencias.length) mesas.append(crear('span', ' (' + incidencias.join(', ') + ')', 'detalle'));
+      } else {
+        cabecera(tr, r.mesa, '', 'row');
+        if (datos.mostrarEscuelas) celda(tr, r.escuela || 'Sin asignar', 'escuela');
+        for (let j = 0; j < 10; j++) celda(tr, r.puntos[j], j === 4 ? 'bloque' : '');
+        celda(tr, r.total == null ? '—' : r.total, 'total');
+        if (apartado.desempates) { celda(tr, r.d1); celda(tr, r.d2); }
+      }
+    }
+    region.append(tabla);
+    return region;
+  }
+  function categoriasActivas() {
+    return categorias.filter(function (id) {
+      const apartado = id === 'copa' ? datos.copa : datos.niveles[id];
+      return apartado.filas.some(fila => fila.estado === 'activa');
+    });
+  }
+  function cancelarTurno() {
+    clearTimeout(relojRotacion);
+    relojRotacion = null;
+  }
+  function ajustarTurno(activas, cambio) {
+    if (cambio || !rotacionActiva || activas.length < 2) cancelarTurno();
+    if (!rotacionActiva || activas.length < 2 || relojRotacion !== null) return;
+    relojRotacion = setTimeout(function () {
+      relojRotacion = null;
+      const candidatas = categoriasActivas();
+      seccion = candidatas[(candidatas.indexOf(seccion) + 1) % candidatas.length];
+      pintar();
+    }, segundos * 1000);
+  }
+  function pintar() {
+    if (!datos) return;
+    const activas = categoriasActivas(), anteriorSeccion = seccion;
+    if (!seccion || (rotacionActiva && !activas.includes(seccion))) seccion = activas[0] || null;
+    ajustarTurno(activas, anteriorSeccion !== seccion);
+    const copa = seccion === 'copa';
+    porId('evento').textContent = datos.evento || 'Resultados de la competencia';
+    document.title = porId('evento').textContent + ' · Resultados públicos';
+    botones.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.seccion === seccion)));
+    controles.hidden = false;
+    porId('control-orden').hidden = copa || !seccion;
+    if (!seccion) {
+      marcador.hidden = true;
+      mensaje.textContent = 'Esperando categorías en competencia.';
+      mensaje.hidden = false;
+      porId('resultados').replaceChildren();
+      porId('notas').replaceChildren();
+      return;
+    }
+    const apartado = copa ? datos.copa : datos.niveles[seccion];
+    porId('categoria').textContent = copa ? 'Copa de escuelas' : 'Nivel ' + nombres[seccion];
+    porId('estado').textContent = apartado.estado;
+    const res = porId('resultados'), anterior = res.firstElementChild;
+    const desplazamiento = anterior && anterior.scrollLeft;
+    const enfocado = anterior && document.activeElement === anterior;
+    const contenido = apartado.filas.length ? tabla(copa, apartado) : crear('p', copa ? 'No hay mesas con escuela asignada.' : 'No hay mesas registradas en este nivel.', 'aviso');
+    res.replaceChildren(contenido);
+    if (desplazamiento) contenido.scrollLeft = desplazamiento;
+    if (enfocado && contenido.tabIndex === 0) contenido.focus({preventScroll: true});
+    const notas = porId('notas');
+    notas.replaceChildren();
+    for (const texto of (apartado.notas || [])) notas.append(crear('li', texto));
+    notas.hidden = !notas.childElementCount;
+    porId('titulo-notas').hidden = !copa || notas.hidden;
+    marcador.hidden = false;
+    mensaje.hidden = true;
+  }
+  function cambiarRotacion(activar) {
+    cancelarTurno();
+    rotacionActiva = activar;
+    if (activar) pintar();
+    rotar.setAttribute('aria-pressed', String(activar));
+    rotar.textContent = activar ? 'Pausar rotación' : 'Iniciar rotación';
+  }
+  botones.forEach(function (boton) {
+    boton.addEventListener('click', function () {
+      cambiarRotacion(false);
+      seccion = boton.dataset.seccion;
+      pintar();
+    });
+  });
+  orden.addEventListener('change', pintar);
+  rotar.addEventListener('click', () => cambiarRotacion(!rotacionActiva));
+  duracion.addEventListener('change', function () {
+    const elegido = Number(duracion.value);
+    if (!segundosValidos(elegido)) { duracion.value = String(segundos); return; }
+    segundos = elegido;
+    try { localStorage.setItem(claveDuracion, String(segundos)); } catch (_) { /* Preferencia de esta sesión. */ }
+    cancelarTurno();
+    if (rotacionActiva && datos) ajustarTurno(categoriasActivas(), false);
+  });
+
+  const raiz = document.documentElement;
+  const pedirPantalla = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
+  const salirPantalla = document.exitFullscreen || document.webkitExitFullscreen;
+  function enPantallaCompleta() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function nombrePantalla() { pantalla.textContent = enPantallaCompleta() ? 'Salir de pantalla completa' : 'Pantalla completa'; }
+  if (pedirPantalla && salirPantalla) {
+    pantalla.hidden = false;
+    pantalla.addEventListener('click', async function () {
+      try {
+        if (enPantallaCompleta()) await salirPantalla.call(document);
+        else await pedirPantalla.call(raiz);
+      } catch (_) { avisoRed('El navegador no pudo activar la pantalla completa.', true); }
+    });
+    document.addEventListener('fullscreenchange', nombrePantalla);
+    document.addEventListener('webkitfullscreenchange', nombrePantalla);
+  }
+  function avisoRed(texto, error) {
+    const nodo = porId('publicacion');
+    if (nodo.textContent !== texto) nodo.textContent = texto;
+    nodo.className = error ? 'error' : '';
+  }
+  function vaciar(texto) {
+    cambiarRotacion(false);
+    seccion = datos = revision = null;
+    hora = '';
+    porId('evento').textContent = 'Resultados de la competencia';
+    document.title = 'Resultados públicos · Grupo MATHCOM PR';
+    controles.hidden = marcador.hidden = true;
+    porId('resultados').replaceChildren();
+    porId('notas').replaceChildren();
+    porId('categoria').textContent = porId('estado').textContent = '';
+    mensaje.hidden = false;
+    mensaje.textContent = texto;
+    avisoRed('', false);
+  }
+  function avisoSinConexion() {
+    if (datos) {
+      avisoRed(hora ? 'No se pudo actualizar. Se muestran los resultados publicados el ' + hora : 'No se pudo actualizar. Se muestran los últimos resultados recibidos.', true);
+    } else {
+      mensaje.textContent = 'Esperando conexión para consultar los resultados…';
+    }
+  }
+  async function consultar() {
+    if (consultando || document.hidden) return;
+    consultando = true;
+    const controlador = new AbortController();
+    const limite = setTimeout(() => controlador.abort(), 12000);
+    try {
+      const res = await fetch(servicio + '/api/v/' + ruta[1], {cache:'no-store', credentials:'omit', signal:controlador.signal});
+      if ([401,403,404,410].includes(res.status)) { vaciar('Los resultados de este enlace no están disponibles.'); return; }
+      if (!res.ok) throw Error();
+      const respuesta = await res.json();
+      if (!respuesta.datos || respuesta.datos.v !== 1 || !respuesta.datos.niveles || !respuesta.datos.copa) throw Error();
+      if (!datos || revision !== respuesta.revision || revision == null) {
+        datos = respuesta.datos;
+        pintar();
+        revision = respuesta.revision;
+      }
+      const fecha = new Date(respuesta.actualizado);
+      hora = Number.isNaN(fecha.getTime()) ? '' : fecha.toLocaleString('es-PR');
+      avisoRed(hora ? 'Resultados publicados el ' + hora : '', false);
+    } catch (_) { avisoSinConexion(); }
+    finally { clearTimeout(limite); consultando = false; }
+  }
+  if (!ruta) {
+    vaciar('Abre el enlace público que te compartió la organización de la competencia.');
+    return;
+  }
+  consultar();
+  setInterval(consultar, 5000);
+  window.addEventListener('online', consultar);
+  window.addEventListener('pageshow', consultar);
+  window.addEventListener('offline', avisoSinConexion);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) consultar(); });
+})();
+</script>
+</body>
+</html>

@@ -1267,7 +1267,7 @@ let ultimaClave = '';
 let ultimaHora = 0;
 let temporizadorAviso = null;
 let puntoEnEdicion = null;
-const ui = { tab: 'config', tema: 'claro', ocultarEscuelas: false, acumulado: false, pubNivel: 'elemental', pubOrden: 'posicion', pubEscuelas: false };
+const ui = { tab: 'config', tema: 'claro', ocultarEscuelas: false, acumulado: false, pubNivel: 'elemental', pubOrden: 'posicion', pubEscuelas: false, pubSegundos: 15 };
 const sinc = { url: '', clave: '', rev: -1, epoca: '', cola: [], enviando: false, consultando: false, detenida: false, error: '', reintentos: 0, ultimaSinc: null, ultimoCambio: Date.now(), temporizador: null };
 
 function esc(s) {
@@ -1342,6 +1342,7 @@ function leerUi() {
     if (u.tema === 'noche' || u.tema === 'claro') ui.tema = u.tema;
     ui.ocultarEscuelas = !!u.ocultarEscuelas;
     ui.acumulado = !!u.acumulado;
+    if (DURACIONES_PUBLICAS.includes(u.pubSegundos)) ui.pubSegundos = u.pubSegundos;
   } catch (e) { /* preferencias no disponibles */ }
   try {
     const s = JSON.parse(sessionStorage.getItem(CLAVE_UI) || '{}');
@@ -1350,7 +1351,7 @@ function leerUi() {
   } catch (e) { /* preferencias no disponibles */ }
 }
 function guardarUi() {
-  try { localStorage.setItem(CLAVE_UI, JSON.stringify({ tema: ui.tema, ocultarEscuelas: ui.ocultarEscuelas, acumulado: ui.acumulado })); } catch (e) { /* sin almacenamiento */ }
+  try { localStorage.setItem(CLAVE_UI, JSON.stringify({ tema: ui.tema, ocultarEscuelas: ui.ocultarEscuelas, acumulado: ui.acumulado, pubSegundos: ui.pubSegundos })); } catch (e) { /* sin almacenamiento */ }
   try { sessionStorage.setItem(CLAVE_UI, JSON.stringify({ pubNivel: ui.pubNivel, pubOrden: ui.pubOrden })); } catch (e) { /* sin almacenamiento */ }
 }
 function horaTexto(d) {
@@ -2409,7 +2410,7 @@ function datosPublicos(competencia, mostrarEscuelas) {
 
 /* ---------- Vista pública ---------- */
 const CATEGORIAS_PUBLICAS = NIVELES.concat([{ id: 'copa', nombre: 'Copa' }]);
-const SEGUNDOS_ROTACION = 15;
+const DURACIONES_PUBLICAS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60];
 let temporizadorRotacion = null;
 
 function pausarRotacionPublica() {
@@ -2417,17 +2418,27 @@ function pausarRotacionPublica() {
   clearInterval(temporizadorRotacion);
   temporizadorRotacion = null;
 }
+function iniciarRelojPublico() {
+  pausarRotacionPublica();
+  temporizadorRotacion = setInterval(function () { render(true); }, ui.pubSegundos * 1000);
+}
 function alternarRotacionPublica() {
   if (temporizadorRotacion !== null) pausarRotacionPublica();
-  else temporizadorRotacion = setInterval(function () {
-    const indice = CATEGORIAS_PUBLICAS.findIndex(function (nv) { return nv.id === ui.pubNivel; });
-    ui.pubNivel = CATEGORIAS_PUBLICAS[(indice + 1) % CATEGORIAS_PUBLICAS.length].id;
-    render();
-  }, SEGUNDOS_ROTACION * 1000);
+  else iniciarRelojPublico();
   render();
 }
-function vistaPublica(clas, copa) {
-  const nivelId = ui.pubNivel;
+function categoriaPublica(clas, copa, avanzar) {
+  if (temporizadorRotacion === null) return ui.pubNivel;
+  const activas = NIVELES.filter(function (nv) { return clas[nv.id].nActivas > 0; }).map(function (nv) { return nv.id; });
+  if (copa.filas.some(function (f) { return f.estado === 'activa'; })) activas.push('copa');
+  if (!activas.length) return null;
+  const indice = activas.indexOf(ui.pubNivel);
+  if (indice < 0) ui.pubNivel = activas[0];
+  else if (avanzar) ui.pubNivel = activas[(indice + 1) % activas.length];
+  return ui.pubNivel;
+}
+function vistaPublica(clas, copa, avanzarRotacion) {
+  const nivelId = categoriaPublica(clas, copa, avanzarRotacion);
   const botones = CATEGORIAS_PUBLICAS.map(function (nv) {
     return '<button type="button" data-acc="pub-nivel" data-v="' + nv.id + '" aria-pressed="' + (nivelId === nv.id) + '"' + (nivelId === nv.id ? ' class="activo"' : '') + '>' + nv.nombre + '</button>';
   }).join('');
@@ -2435,7 +2446,11 @@ function vistaPublica(clas, copa) {
   let estadoTxt;
   let tabla;
   let notas = '';
-  if (nivelId === 'copa') {
+  if (nivelId === null) {
+    titulo = 'Esperando categorías en competencia';
+    estadoTxt = '';
+    tabla = '';
+  } else if (nivelId === 'copa') {
     titulo = 'Copa de escuelas';
     estadoTxt = textoEstadoCopa(copa);
     tabla = detalleMesasSinEscuela(copa) + (copa.filas.length ? tablaCopa(copa) : '<p class="vacio">No hay mesas con escuela asignada.</p>');
@@ -2458,8 +2473,12 @@ function vistaPublica(clas, copa) {
     '<div class="barra-publica no-imprimir">' +
     '<div class="segmento" role="group" aria-label="Resultados que se muestran">' + botones + '</div>' +
     '<button type="button" class="btn" data-acc="pub-rotacion" aria-pressed="' + (temporizadorRotacion !== null) + '">' +
-    (temporizadorRotacion !== null ? 'Pausar rotación' : 'Iniciar rotación (' + SEGUNDOS_ROTACION + ' s)') + '</button>' +
-    '<label class="etiqueta-campo">Orden <select class="campo" data-acc="pub-orden"' + (nivelId === 'copa' ? ' disabled' : '') + '>' +
+    (temporizadorRotacion !== null ? 'Pausar rotación' : 'Iniciar rotación') + '</button>' +
+    '<label class="etiqueta-campo">Tiempo por categoría <select class="campo" data-acc="pub-segundos">' +
+    DURACIONES_PUBLICAS.map(function (s) {
+      return '<option value="' + s + '"' + (ui.pubSegundos === s ? ' selected' : '') + '>' + s + ' s</option>';
+    }).join('') + '</select></label>' +
+    '<label class="etiqueta-campo">Orden <select class="campo" data-acc="pub-orden"' + (!nivelId || nivelId === 'copa' ? ' disabled' : '') + '>' +
     '<option value="posicion"' + (ui.pubOrden === 'posicion' ? ' selected' : '') + '>Por posición</option>' +
     '<option value="mesa"' + (ui.pubOrden === 'mesa' ? ' selected' : '') + '>Por número de mesa</option></select></label>' +
     '<label class="interruptor"><input type="checkbox" data-acc="pub-escuelas"' + (ui.pubEscuelas ? ' checked' : '') + '> Mostrar escuelas en los niveles</label>' +
@@ -2511,33 +2530,118 @@ function cambiarFichaPublica(id, cambios) {
   const actual = fichaPublicaGuardada();
   return actual && actual.id === id && guardarFichaPublica(Object.assign(actual, cambios));
 }
-function enlacePublico(ficha) { return SERVICIO_PUBLICO + '/v/' + ficha.id; }
+const CLAVE_DIRECCION_VISOR = 'priml_direccion_visor';
+function validarDireccionVisor(texto) {
+  try {
+    const url = new URL(texto);
+    const host = url.hostname.toLowerCase().replace(/\.$/, '');
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash ||
+        !url.pathname.endsWith('/marcador.html') || !host.includes('.') || /^[\d.]+$/.test(host) ||
+        host.startsWith('[') || /(?:^|\.)(?:localhost|local|lan|internal|test|invalid|example|home\.arpa|chatgpt\.site|chatgpt\.com|openai\.com|oaiusercontent\.com)$/.test(host)) return '';
+    url.hash = url.search = '';
+    return url.href;
+  } catch (e) { return ''; }
+}
+function visorHermano() {
+  try {
+    const url = new URL('marcador.html', location.href);
+    url.username = url.password = '';
+    return validarDireccionVisor(url.href);
+  } catch (e) { return ''; }
+}
+function visorGuardado() {
+  try { return validarDireccionVisor(localStorage.getItem(CLAVE_DIRECCION_VISOR)); } catch (e) { return ''; }
+}
+const direccionVisor = { hermana: visorHermano(), guardada: visorGuardado(), verificada: false, comprobacion: null, error: '' };
+function guardarDireccionVisor() {
+  const campo = document.getElementById('direccion-visor');
+  const direccion = validarDireccionVisor(campo.value.trim());
+  if (!direccion) {
+    aviso('Escriba la dirección HTTPS pública de marcador.html, sin usuario, contraseña ni parámetros.');
+    campo.focus();
+    return;
+  }
+  try { localStorage.setItem(CLAVE_DIRECCION_VISOR, direccion); }
+  catch (e) { aviso('El navegador no pudo guardar la dirección del marcador.'); return; }
+  direccionVisor.guardada = direccion;
+  refrescarEnlacePublico();
+  aviso('Dirección del marcador guardada.');
+}
+async function verificarVisorHermano() {
+  if (!direccionVisor.hermana) return !!direccionVisor.guardada;
+  if (direccionVisor.verificada) return true;
+  if (direccionVisor.comprobacion) return direccionVisor.comprobacion;
+  const cancelar = new AbortController();
+  const limite = setTimeout(function () { cancelar.abort(); }, 8000);
+  direccionVisor.error = '';
+  direccionVisor.comprobacion = (async function () {
+    try {
+      const r = await fetch(direccionVisor.hermana, { credentials: 'omit', referrerPolicy: 'no-referrer',
+        redirect: 'error', cache: 'no-store', signal: cancelar.signal });
+      if (!r.ok) throw new Error();
+      const html = new DOMParser().parseFromString(await r.text(), 'text/html');
+      if (!html.head.querySelector('meta[name="mathcom-visor"][content="1"]')) throw new Error();
+      direccionVisor.verificada = true;
+      return true;
+    } catch (e) {
+      direccionVisor.error = 'No se pudo verificar el visor. Compruebe la conexión y que marcador.html esté publicado en la misma carpeta que la aplicación del jurado.';
+      return false;
+    }
+  })();
+  refrescarEnlacePublico();
+  try { return await direccionVisor.comprobacion; }
+  finally {
+    clearTimeout(limite);
+    direccionVisor.comprobacion = null;
+    refrescarEnlacePublico();
+  }
+}
+function enlacePublico(ficha) {
+  const base = direccionVisor.hermana ? (direccionVisor.verificada ? direccionVisor.hermana : '') : direccionVisor.guardada;
+  return base ? base + '#evento=' + ficha.id : '';
+}
 function controlesEnlacePublico() {
   const f = emision.ficha;
-  let controles;
+  const configurada = direccionVisor.hermana || direccionVisor.guardada;
+  const url = f && f.confirmada && !f.retirando ? enlacePublico(f) : '';
+  let controles = '';
   let texto;
   if (!f) {
-    controles = '<button type="button" class="btn" data-acc="pub-generar">Generar enlace público</button>';
+    controles = '<button type="button" class="btn" data-acc="pub-generar"' +
+      (!configurada || direccionVisor.comprobacion ? ' disabled' : '') + '>Generar enlace público</button>';
     texto = 'La Copa muestra los nombres de las escuelas. En los tres niveles, usted decide si se muestran. Mantenga abierta la aplicación en este navegador para publicar los cambios.';
+  } else if (f.retirando) {
+    texto = 'Retirando el enlace público…';
   } else {
-    if (f.retirando) {
-      controles = '';
-      texto = 'Retirando el enlace público…';
-    } else {
-      controles = (f.confirmada ? '<button type="button" class="btn" data-acc="pub-copiar">Copiar enlace público</button>' +
-        '<a class="btn" href="' + esc(enlacePublico(f)) + '" target="_blank" rel="noopener noreferrer">Abrir vista del público</a>' : '') +
-        '<button type="button" class="btn" data-acc="pub-retirar">Retirar enlace</button>';
-      texto = f.confirmada ? 'Enlace activo. Mantenga este archivo abierto para publicar los cambios.' : 'Preparando el enlace público…';
-    }
-    if (emision.fallos) controles += '<button type="button" class="btn" data-acc="pub-reintentar">Reintentar</button>';
-    texto = emision.mensaje || texto;
+    if (url) controles = '<button type="button" class="btn" data-acc="pub-copiar">Copiar enlace público</button>' +
+      '<a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Abrir vista del público</a>';
+    else if (f.confirmada && direccionVisor.error) controles = '<button type="button" class="btn" data-acc="pub-verificar">Verificar visor</button>';
+    controles += '<button type="button" class="btn" data-acc="pub-retirar">Retirar enlace</button>';
+    texto = f.confirmada ? 'Mantenga abierta la aplicación en este navegador para publicar los cambios.' : 'Preparando el enlace público…';
   }
-  return '<div class="acciones">' + controles + '</div><p class="ayuda" role="status">' + esc(texto) + '</p>';
+  if (f && emision.fallos) controles += '<button type="button" class="btn" data-acc="pub-reintentar">Reintentar publicación</button>';
+  if (f && emision.mensaje) texto = emision.mensaje;
+  if (!f || !f.retirando) {
+    if (direccionVisor.comprobacion) texto = 'Verificando la página pública…';
+    else if (direccionVisor.error) texto = direccionVisor.error;
+  }
+  const configuracion = direccionVisor.hermana ? '' :
+    '<p class="ayuda">Publique marcador.html en su sitio e indique aquí su dirección.</p>' +
+    '<div class="acciones"><label class="etiqueta-campo larga">Dirección del visor público <input type="url" class="campo ancho" id="direccion-visor" data-libre value="' +
+    esc(direccionVisor.guardada) + '" autocomplete="off" placeholder="https://…/marcador.html"></label>' +
+    '<button type="button" class="btn" data-acc="pub-guardar-direccion">Guardar dirección</button></div>';
+  return configuracion + '<div class="acciones">' + controles + '</div><p class="ayuda" role="status">' + esc(texto) + '</p>';
+}
+function comprobarVisorActivo() {
+  const f = emision.ficha;
+  if (f && f.confirmada && !f.retirando && direccionVisor.hermana && !direccionVisor.verificada &&
+      !direccionVisor.comprobacion && !direccionVisor.error) verificarVisorHermano();
 }
 function refrescarEnlacePublico() {
   if (ui.tab !== 'publica') return;
   const panel = document.getElementById('controles-enlace-publico');
   if (panel) morph(panel, controlesEnlacePublico());
+  comprobarVisorActivo();
 }
 function programarPublicacion(ms) {
   if (!emision.ficha) return;
@@ -2548,7 +2652,8 @@ function programarPublicacion(ms) {
 function aleatorioHex(bytes) {
   return Array.from(crypto.getRandomValues(new Uint8Array(bytes)), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
 }
-function generarEnlacePublico() {
+async function generarEnlacePublico() {
+  if (!await verificarVisorHermano()) return;
   if (!leerFichaPublica()) {
     if (!window.crypto || !crypto.getRandomValues) { aviso('Este navegador no puede generar una clave de publicación.'); return; }
     guardar();
@@ -2574,6 +2679,7 @@ function copiarEnlacePublico() {
   const f = leerFichaPublica();
   if (!f || !f.confirmada || f.retirando) return;
   const enlace = enlacePublico(f);
+  if (!enlace) return;
   const mostrar = function () {
     dialogo({ titulo: 'Copiar enlace público', cuerpoHtml: '<p>Seleccione y copie esta dirección para compartir el marcador.</p><input class="campo ancho" type="text" readonly aria-label="Enlace público" value="' + esc(enlace) + '">', aceptar: 'Cerrar' });
   };
@@ -2742,7 +2848,7 @@ function clasificarTodo() {
   NIVELES.forEach(function (nv) { clas[nv.id] = clasificarNivel(estado, nv.id); });
   return clas;
 }
-function render() {
+function render(avanzarRotacion) {
   if (ui.tab !== 'publica') pausarRotacionPublica();
   const clas = clasificarTodo();
   const copa = clasificarCopa(estado, clas);
@@ -2752,10 +2858,11 @@ function render() {
   let html;
   if (ui.tab === 'config') html = vistaConfig();
   else if (ui.tab === 'copa') html = vistaCopa(copa);
-  else if (ui.tab === 'publica') html = vistaPublica(clas, copa);
+  else if (ui.tab === 'publica') html = vistaPublica(clas, copa, avanzarRotacion === true);
   else if (ui.tab === 'datos') html = vistaDatos();
   else html = vistaNivel(NIVELES.find(function (nv) { return nv.id === ui.tab; }), clas[ui.tab]);
   morph(document.getElementById('vista'), html);
+  if (ui.tab === 'publica') comprobarVisorActivo();
   if (gestoEscuela) revisarGestoEscuela();
 }
 // Actualiza solo la cabecera (estado de guardado y de sincronización); en «Datos y reglas» ese estado también está en la vista.
@@ -3309,6 +3416,15 @@ function alCambiar(ev) {
     case 'ocultar-escuelas': ui.ocultarEscuelas = el.checked; guardarUi(); render(); break;
     case 'acumulado': ui.acumulado = el.checked; guardarUi(); render(); break;
     case 'pub-orden': ui.pubOrden = el.value === 'mesa' ? 'mesa' : 'posicion'; guardarUi(); render(); break;
+    case 'pub-segundos': {
+      const segundos = Number(el.value);
+      if (!DURACIONES_PUBLICAS.includes(segundos)) break;
+      ui.pubSegundos = segundos;
+      guardarUi();
+      if (temporizadorRotacion !== null) iniciarRelojPublico();
+      render();
+      break;
+    }
     case 'pub-escuelas':
       ui.pubEscuelas = el.checked;
       actualizarNombresPublicos();
@@ -3353,6 +3469,8 @@ function alPulsar(ev) {
       else aviso('El navegador no permite la pantalla completa.');
       break;
     }
+    case 'pub-guardar-direccion': guardarDireccionVisor(); break;
+    case 'pub-verificar': verificarVisorHermano(); break;
     case 'pub-generar': generarEnlacePublico(); break;
     case 'pub-copiar': copiarEnlacePublico(); break;
     case 'pub-retirar':
@@ -3737,6 +3855,9 @@ function iniciar() {
       ultimaClave = '';
       render();
       sincronizarCasillaActiva();
+    } else if (ev.key === CLAVE_DIRECCION_VISOR) {
+      direccionVisor.guardada = visorGuardado();
+      if (!direccionVisor.hermana) refrescarEnlacePublico();
     } else if (ev.key === CLAVE_PUBLICA) {
       leerFichaPublica();
       if (ui.tab === 'publica') render();
