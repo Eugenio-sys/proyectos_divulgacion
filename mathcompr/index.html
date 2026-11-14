@@ -140,7 +140,15 @@ table.hoja { border-collapse: collapse; width: 100%; font-variant-numeric: tabul
 .hoja .c-p, .hoja td.c-d { font-family: var(--f-num); font-size: 1.04rem; }
 .hoja .receso { border-right: 3px double var(--linea-fuerte); }
 .hoja tr.premio td.c-total { color: var(--titulo); }
-.hoja tr.fila-dq td, .hoja tr.fila-dq th, .hoja tr.fila-dq .num-mesa, .hoja tr.fila-dq input { color: var(--texto-suave); }
+.hoja tr.fila-dq > td, .hoja tbody tr.fila-dq > th.c-mesa { background: var(--alerta-suave); }
+.hoja tr.fila-ausente > td, .hoja tbody tr.fila-ausente > th.c-mesa { background: #ECEEF0; }
+[data-tema="noche"] .hoja tr.fila-ausente > td, [data-tema="noche"] .hoja tbody tr.fila-ausente > th.c-mesa { background: #2A2D36; }
+.marca-estado { display: inline-block; width: fit-content; padding: 2px 6px; border: 1px solid currentColor; border-radius: 3px; font: 600 .75rem/1.25 var(--f-texto); }
+.c-mesa .marca-estado, .c-numero .marca-estado { display: block; margin: 2px auto; white-space: normal; }
+.fila-dq .marca-estado { color: var(--alerta); }
+.fila-ausente .marca-estado { color: var(--texto); }
+.captura input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; cursor: default; }
+.hoja .asistencia { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: .82rem; white-space: nowrap; cursor: pointer; }
 .marca-ap { margin-left: 6px; font-family: var(--f-texto); font-size: .7rem; font-weight: 400; color: var(--alerta); }
 
 /* Captura */
@@ -148,7 +156,7 @@ table.hoja { border-collapse: collapse; width: 100%; font-variant-numeric: tabul
 .captura td.c-p { padding: 0; width: 46px; min-width: 42px; }
 .captura td.c-p input { display: block; width: 100%; height: 37px; border: 0; border-radius: 0; background: transparent; text-align: center; font-family: var(--f-num); font-size: 1.12rem; padding: 0; }
 .captura td.pend input { color: var(--texto-suave); }
-.captura td.c-p input:hover { background: var(--cab-tabla); }
+.captura td.c-p input:hover:not(:disabled) { background: var(--cab-tabla); }
 .captura td.c-p input:focus { outline: 2px solid var(--foco); outline-offset: -2px; background: var(--oro-suave); }
 .captura td.c-p input.invalido { background: var(--alerta-suave); color: var(--alerta); outline-color: var(--alerta); }
 .captura thead th.hecha { box-shadow: inset 0 -3px 0 var(--marca); }
@@ -165,7 +173,6 @@ table.hoja { border-collapse: collapse; width: 100%; font-variant-numeric: tabul
 .pos.p4, .pos.p5 { box-shadow: inset 0 0 0 2px var(--titulo); color: var(--titulo); }
 .emp { margin-left: 6px; font-size: .74rem; color: var(--texto-suave); }
 .pos-nula { color: var(--texto-suave); }
-.pos-dq { font-size: .8rem; color: var(--alerta); }
 
 /* Campos y botones */
 .campo { border: 1px solid var(--linea-fuerte); border-radius: 3px; background: var(--superficie); padding: 5px 8px; min-height: 32px; max-width: 100%; }
@@ -184,9 +191,63 @@ table.hoja { border-collapse: collapse; width: 100%; font-variant-numeric: tabul
 .etiqueta-campo.larga { display: flex; flex-wrap: wrap; }
 
 /* Configuración */
-.rejilla-niveles { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 26px; align-items: start; }
+.rejilla-niveles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 405px), 1fr)); gap: 0 26px; align-items: start; }
 .nota-niveles { margin: 18px 0 -12px; }
 .panel-escuelas .tabla-desliz { max-width: 860px; }
+.rejilla-niveles > section { min-width: 0; }
+.lista-tarjetas { display: grid; gap: 9px; }
+.tarjeta-mesa { position: relative; min-width: 0; border: 1px solid var(--linea); border-radius: 9px; background: var(--superficie); box-shadow: 0 1px 3px rgba(19,33,66,.06); break-inside: avoid; }
+.tarjeta-mesa { padding-inline-start: 36px; }
+.agarre-escuela { position: absolute; inset: 0 auto 0 0; width: 36px; display: grid; place-items: center; padding: 0; border: 0; border-right: 1px solid var(--linea); border-radius: 8px 0 0 8px; background: transparent; color: var(--texto-suave); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.agarre-escuela::before { content: ""; width: 14px; height: 21px; background: radial-gradient(circle, currentColor 1.7px, transparent 1.9px) 0 0 / 7px 7px; }
+.agarre-escuela:focus-visible, .agarre-escuela:active { background: var(--cab-tabla); color: var(--titulo); }
+@media (hover: hover) { .agarre-escuela:hover { background: var(--fila-alt); color: var(--titulo); } }
+@media (pointer: coarse) { .tarjeta-mesa { padding-inline-start: 44px; } .agarre-escuela { width: 44px; } }
+.sin-escuelas .tarjeta-mesa { padding-inline-start: 0; }
+.tarjeta-mesa.fila-ausente { background: #ECEEF0; }
+[data-tema="noche"] .tarjeta-mesa.fila-ausente { background: #2A2D36; }
+.tarjeta-mesa.fila-dq { background: var(--alerta-suave); border-color: var(--alerta); }
+.tarjeta-cabecera { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); gap: 12px; padding: 12px 14px 8px; align-items: start; }
+.tarjeta-etiqueta { display: block; margin: 0 0 4px; color: var(--texto-suave); font-size: .78rem; font-weight: 600; }
+.tarjeta-mesa .campo.num { width: 100%; height: 42px; font: 650 1.26rem/1 var(--f-num); color: var(--titulo); border-color: var(--linea); border-radius: 5px; }
+.encuadre-escuela { position: relative; min-width: 0; }
+.encuadre-escuela .campo, .nombre-tarjeta { display: flex; width: 100%; min-height: 42px; border-radius: 5px; padding: 8px 10px; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.nombre-tarjeta { align-items: center; gap: 9px; border: 1px solid var(--linea); background: var(--fila-alt); color: var(--titulo); text-align: left; font-weight: 600; }
+button.nombre-tarjeta { cursor: text; }
+@media (hover: hover) { button.nombre-tarjeta:hover { border-color: var(--linea-fuerte); background: var(--cab-tabla); } }
+.encuadre-escuela.con-nombre input { position: absolute; top: 0; left: 0; height: 100%; opacity: 0; pointer-events: none; }
+.encuadre-escuela.con-nombre input:focus { opacity: 1; pointer-events: auto; }
+.encuadre-escuela.con-nombre input:focus + .nombre-tarjeta { visibility: hidden; }
+.acciones-escuela { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: center; }
+.tarjeta-mesa .btn-texto { min-height: 34px; padding: 3px 0; text-decoration: none; font-size: .84rem; }
+.tarjeta-mesa .btn-texto:hover:not(:disabled) { text-decoration: underline; }
+.tarjeta-mesa .btn-texto:disabled { color: var(--texto-suave); opacity: .65; cursor: default; }
+.tarjeta-mesa .marca-estado { margin-top: 5px; }
+.tarjeta-asistencia { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; padding: 2px 14px; border-top: 1px solid var(--linea); }
+.tarjeta-asistencia .tarjeta-etiqueta { margin: 0; }
+.tarjeta-asistencia .asistencia { display: inline-flex; align-items: center; min-height: 36px; gap: 6px; font-size: .87rem; cursor: pointer; }
+.tarjeta-asistencia input { width: 16px; height: 16px; margin: 0; accent-color: var(--titulo); }
+.tarjeta-asistencia .eliminar-mesa { margin-left: auto; color: var(--alerta); }
+@media (pointer: coarse) {
+  .tarjeta-mesa .btn-texto, .tarjeta-asistencia .asistencia { min-height: 44px; }
+}
+.lista-eleccion { max-height: min(42vh, 320px); overflow: auto; padding: 2px; margin-top: 8px; }
+.lista-eleccion button { display: block; width: 100%; min-height: 44px; padding: 8px; text-align: left; border: 0; border-bottom: 1px solid var(--linea); background: var(--superficie); color: var(--enlace); cursor: pointer; }
+.lista-eleccion button:hover, .lista-eleccion button:focus-visible { background: var(--cab-tabla); }
+.dlg-cuerpo .campo-asignacion-modal { display: block; width: 100%; font-size: 16px; margin: 4px 0 12px; }
+.previa-asignacion { margin-top: 12px; }
+.previa-asignacion .tabla-desliz { max-height: 32vh; overflow: auto; }
+.previa-asignacion .hoja thead th { position: sticky; top: 0; }
+.previa-asignacion .hoja td + td { text-align: left; overflow-wrap: anywhere; }
+
+
+.escuela-en-arrastre, .linea-insercion-mesa { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 80; }
+.escuela-en-arrastre { padding: 9px 12px; border: 1px solid var(--enlace); border-radius: 6px; background: var(--superficie); color: var(--titulo); box-shadow: 0 8px 24px rgba(14, 24, 55, .24); font-weight: 600; overflow-wrap: anywhere; }
+.linea-insercion-mesa { height: 4px; border-radius: 4px; background: var(--enlace); z-index: 81; }
+.linea-insercion-mesa::before { content: ""; position: absolute; left: 0; top: -2px; height: 8px; width: 8px; border-radius: 50%; background: inherit; }
+.arrastrando-escuela, .arrastrando-escuela * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.arrastrando-escuela .levantada { opacity: .44; }
+@media print { .escuela-en-arrastre, .linea-insercion-mesa { display: none !important; } .tarjeta-mesa { padding-inline-start: 0; } }
 
 /* Desempates */
 .grupo { border-left: 4px solid var(--oro); padding: 2px 0 2px 14px; margin: 0 0 18px; }
@@ -212,7 +273,7 @@ table.hoja { border-collapse: collapse; width: 100%; font-variant-numeric: tabul
 .lienzo-publico .hoja .c-total, .lienzo-publico .num-mesa { font-size: 1.2em; }
 .lienzo-publico .hoja .c-p { font-size: 1.05em; }
 .lienzo-publico .pos { font-size: 1.1em; min-width: 1.9em; height: 1.75em; }
-.lienzo-publico .emp, .lienzo-publico .pos-dq { font-size: .68em; }
+.lienzo-publico .emp, .lienzo-publico .marca-estado { font-size: .68em; }
 .notas-publicas { margin: 12px 0 0; padding-left: 20px; color: var(--texto-suave); font-size: .82em; }
 
 /* Reglas */
@@ -323,10 +384,47 @@ function leerPunto(texto) {
 function nuevaMesa(numero) {
   const p = [];
   for (let j = 0; j < N_PROB; j++) p.push(null);
-  return { id: nuevoId('m'), numero: numero, escuelaId: null, p: p, d: [null, null], dj: null, dgs: [null, null, null], dq: false, ap: ['', ''], resoluciones: [], obs: '' };
+  return { id: nuevoId('m'), numero: numero, escuelaId: null, p: p, d: [null, null], dj: null, dgs: [null, null, null], dq: false, ausente: false, ap: ['', ''], resoluciones: [], obs: '' };
 }
 function estadoInicial() {
-  return { v: 1, evento: 'Grupo MATHCOM PR', escuelas: [], niveles: { elemental: { mesas: [] }, intermedia: { mesas: [] }, superior: { mesas: [] } } };
+  return { v: 2, evento: 'Grupo MATHCOM PR', escuelas: [], niveles: { elemental: { mesas: [] }, intermedia: { mesas: [] }, superior: { mesas: [] } } };
+}
+function estadoMesa(m, escuela) {
+  if (m.dq || (escuela && escuela.descalificada)) return 'descalificada';
+  return m.ausente ? 'ausente' : 'activa';
+}
+function cambiaPuntuacion(op) {
+  return op.t === 'punto' || op.t === 'des' || op.t === 'jue' ||
+    (op.t === 'mesa' && (op.campo === 'ap0' || op.campo === 'ap1'));
+}
+function edicionBloqueada(estado, op) {
+  if (!op || !cambiaPuntuacion(op)) return false;
+  const nivel = estado.niveles[op.n];
+  const mesa = nivel && Array.isArray(nivel.mesas) && nivel.mesas.find(function (m) { return m.id === op.id; });
+  return !mesa || estadoMesa(mesa, estado.escuelas.find(function (e) { return e.id === mesa.escuelaId; })) !== 'activa';
+}
+
+// En el servicio v1, una mesa ausente debe quedar fuera de la competencia.
+// La firma del fallo del jurado solo es válida cuando comienza por «DJ|».
+// Mientras está ausente usamos otra cabecera para conservar el fallo y sus
+// datos originales dentro del mismo espacio que admite ese servicio.
+function falloParaServicioAnterior(m) {
+  const sig = m.dgs[2];
+  if (!m.ausente) return { v: m.dj, sig: sig };
+  const tipo = sig === null ? 0 : (sig.startsWith('DJ|') ? 4 : 8);
+  const codigo = tipo + (m.dq ? 1 : 0) + (m.dj === null ? 2 : 0);
+  return { v: m.dj === null ? 1 : m.dj, sig: '~' + codigo.toString(16) + (tipo === 4 ? sig.slice(3) : (sig || '')) };
+}
+function leerAusenciaAnterior(m) {
+  const sig = m.dgs[2];
+  if (!m.dq || typeof sig !== 'string' || !/^~[0-9ab]/.test(sig)) return;
+  const codigo = parseInt(sig[1], 16);
+  const tipo = codigo & 12;
+  if (tipo === 0 && sig.length !== 2) return;
+  m.ausente = true;
+  m.dq = !!(codigo & 1);
+  if (codigo & 2) m.dj = null;
+  m.dgs[2] = tipo === 0 ? null : (tipo === 4 ? 'DJ|' : '') + sig.slice(2);
 }
 
 // Orden alfabético sin distinguir mayúsculas ni tildes, con los números en orden numérico.
@@ -385,6 +483,8 @@ function mesaSaneada(x, idEscuela) {
   m.dj = Number.isInteger(x.dj) && x.dj >= 1 && x.dj <= 99 ? x.dj : null;
   if (Array.isArray(x.dgs)) for (let j = 0; j < 3; j++) m.dgs[j] = typeof x.dgs[j] === 'string' ? x.dgs[j].slice(0, 6000) : null;
   m.dq = !!x.dq;
+  m.ausente = x.ausente === true;
+  if (x.ausente === undefined) leerAusenciaAnterior(m);
   if (Array.isArray(x.ap)) for (let j = 0; j < 2; j++) m.ap[j] = ESTADOS_APELACION.indexOf(x.ap[j]) >= 0 ? x.ap[j] : '';
   if (Array.isArray(x.resoluciones)) m.resoluciones = x.resoluciones.filter(resolucionValida);
   m.obs = typeof x.obs === 'string' ? x.obs.slice(0, 300) : '';
@@ -576,8 +676,9 @@ function clasificarNivel(estado, nivelId) {
   const filas = mesas.map(function (m) {
     const esc = m.escuelaId ? mapaEsc.get(m.escuelaId) || null : null;
     const dqEscuela = !!(esc && esc.descalificada);
+    const situacion = estadoMesa(m, esc);
     return {
-      mesa: m, escuela: esc, dqEscuela: dqEscuela, activa: !m.dq && !dqEscuela,
+      mesa: m, escuela: esc, dqEscuela: dqEscuela, estadoMesa: situacion, activa: situacion === 'activa',
       totalVivo: sumaHasta(m.p, N_PROB), calificadas: m.p.filter(function (v) { return v != null; }).length,
       total: 0, pos: null, empate: false, criterio: '', pendiente: 0, problemaDecisivo: 0,
       d1: null, d2: null, dj: null, sig1: '', sig2: '', sigJ: '', pideD1: false, pideD2: false, pideDJ: false
@@ -625,7 +726,7 @@ function clasificarNivel(estado, nivelId) {
 
   res.hayPremiado = res.grupos.some(function (g) { return g.premiado; });
   res.sinResolver = res.grupos.some(function (g) { return g.sinResolver.length > 0; });
-  res.apelacionesPendientes = filas.reduce(function (n, f) { return n + f.mesa.ap.filter(function (a) { return a === 'pendiente'; }).length; }, 0);
+  res.apelacionesPendientes = activas.reduce(function (n, f) { return n + f.mesa.ap.filter(function (a) { return a === 'pendiente'; }).length; }, 0);
   const pendiente = res.grupos.some(function (g) { return g.pendientes.length > 0; });
   if (!filas.length) res.estado = 'vacio';
   else if (!activas.length) res.estado = 'sin-activas';
@@ -662,18 +763,28 @@ function clasificarCopa(estado, clasPorNivel) {
       }
       let a = acumulado.get(f.escuela.id);
       if (!a) {
-        a = { escuela: f.escuela, porNivel: { elemental: 0, intermedia: 0, superior: 0 }, mesasNivel: { elemental: 0, intermedia: 0, superior: 0 }, total: 0, mesas: 0, mesasDq: 0, pos: null, empate: false };
+        a = { escuela: f.escuela, porNivel: { elemental: 0, intermedia: 0, superior: 0 }, mesasNivel: { elemental: 0, intermedia: 0, superior: 0 }, total: 0, mesas: 0, mesasActivas: 0, mesasAusentes: 0, mesasDq: 0, pos: null, empate: false };
         acumulado.set(f.escuela.id, a);
       }
       a.mesas += 1;
-      a.mesasNivel[nv.id] += 1;
-      if (f.activa) { a.porNivel[nv.id] += f.total; a.total += f.total; }
-      else if (!f.dqEscuela) a.mesasDq += 1;
+      if (f.activa) {
+        a.mesasActivas += 1;
+        a.mesasNivel[nv.id] += 1;
+        a.porNivel[nv.id] += f.total;
+        a.total += f.total;
+      } else if (f.estadoMesa === 'ausente') a.mesasAusentes += 1;
+      else a.mesasDq += 1;
     });
   });
   const porNombre = function (a, b) { return compararNombres(a.escuela.nombre, b.escuela.nombre); };
   const lista = Array.from(acumulado.values());
-  const activas = lista.filter(function (a) { return !a.escuela.descalificada; }).sort(function (a, b) { return b.total - a.total || porNombre(a, b); });
+  lista.forEach(function (a) {
+    if (a.mesasActivas) a.estado = 'activa';
+    else if (a.mesasDq === a.mesas) a.estado = 'descalificada';
+    else if (a.mesasAusentes === a.mesas) a.estado = 'ausente';
+    else a.estado = 'sin-activas';
+  });
+  const activas = lista.filter(function (a) { return a.mesasActivas > 0; }).sort(function (a, b) { return b.total - a.total || porNombre(a, b); });
   const hayDatos = NIVELES.some(function (nv) { return clas[nv.id].k > 0; });
   if (hayDatos) {
     let pos = 0;
@@ -684,11 +795,11 @@ function clasificarCopa(estado, clasPorNivel) {
     });
     activas.forEach(function (a) { a.empate = activas.filter(function (b) { return b.pos === a.pos; }).length > 1; });
   }
-  const descalificadas = lista.filter(function (a) { return a.escuela.descalificada; }).sort(porNombre);
+  const inactivas = lista.filter(function (a) { return !a.mesasActivas; }).sort(porNombre);
   const rondasPendientes = NIVELES.some(function (nv) { const c = clas[nv.id]; return c.nActivas > 0 && c.k < N_PROB; });
   const apelaciones = NIVELES.reduce(function (n, nv) { return n + clas[nv.id].apelacionesPendientes; }, 0);
   return {
-    filas: activas.concat(descalificadas), sinEscuela: mesasSinEscuela.length, mesasSinEscuela: mesasSinEscuela,
+    filas: activas.concat(inactivas), sinEscuela: mesasSinEscuela.length, mesasSinEscuela: mesasSinEscuela,
     provisional: rondasPendientes || apelaciones > 0 || mesasSinEscuela.length > 0,
     rondasPendientes: rondasPendientes, hayDatos: hayDatos, apelaciones: apelaciones
   };
@@ -748,7 +859,7 @@ function matrizNivel(estado, nivelId) {
     const fila = [f.activa && f.pos != null ? f.pos : '', m.numero, f.escuela ? f.escuela.nombre : ''];
     for (let j = 0; j < N_PROB; j++) fila.push(m.p[j] == null ? '' : m.p[j]);
     fila.push(f.total, f.d1 == null ? '' : f.d1, f.d2 == null ? '' : f.d2, criterioTexto(f),
-      f.activa ? 'Activa' : (f.dqEscuela ? 'Escuela descalificada' : 'Descalificada'),
+      f.activa ? 'Activa' : (f.estadoMesa === 'ausente' ? 'Ausente' : (f.dqEscuela ? 'Escuela descalificada' : 'Descalificada')),
       TEXTO_APELACION[m.ap[0]], TEXTO_APELACION[m.ap[1]], m.obs, c.k,
       (m.resoluciones || []).map(function (r) { return r.fecha + ' ' + textoResolucion(r); }).join('\n'));
     filas.push(fila);
@@ -760,10 +871,11 @@ function matrizCopa(estado) {
   const filas = [['Posición', 'Escuela', 'Elemental', 'Intermedia', 'Superior', 'Total', 'Mesas', 'Estado', 'Estado de la Copa']];
   const estadoCopa = textoEstadoCopa(copa);
   copa.filas.forEach(function (a) {
-    const dq = a.escuela.descalificada;
-    filas.push([dq || a.pos == null ? '' : a.pos, a.escuela.nombre,
-      dq ? '' : a.porNivel.elemental, dq ? '' : a.porNivel.intermedia, dq ? '' : a.porNivel.superior, dq ? '' : a.total,
-      a.mesas, dq ? 'Descalificada' : 'Activa', estadoCopa]);
+    const activa = a.estado === 'activa';
+    const textos = { activa: 'Activa', ausente: 'Ausente', descalificada: 'Descalificada', 'sin-activas': 'Sin mesas activas' };
+    filas.push([a.pos == null ? '' : a.pos, a.escuela.nombre,
+      activa ? a.porNivel.elemental : '', activa ? a.porNivel.intermedia : '', activa ? a.porNivel.superior : '', activa ? a.total : '',
+      a.mesas, textos[a.estado], estadoCopa]);
   });
   if (!copa.filas.length && copa.sinEscuela) filas.push(['', '', '', '', '', '', '', '', estadoCopa]);
   return filas;
@@ -782,6 +894,100 @@ function aCsv(matriz) {
 function csvNivel(estado, nivelId) { return aCsv(matrizNivel(estado, nivelId)); }
 function csvCopa(estado) { return aCsv(matrizCopa(estado)); }
 
+// Una ausencia o descalificación de mesa reserva ese puesto físico. La
+// descalificación de una escuela, en cambio, acompaña su asignación.
+function mesaReservada(m) { return !!(m.ausente || m.dq); }
+
+function tienePuntuacion(m) {
+  return m.p.some(esPunto) || m.d.some(esPunto) || m.dj !== null;
+}
+
+function planAsignaciones(estado, n, solicitud) {
+  const nivel = estado.niveles[n];
+  if (!nivel || !solicitud) return { error: 'Seleccione un nivel y una mesa.' };
+  const disponibles = nivel.mesas.filter(function (m) { return !mesaReservada(m); });
+  const destino = disponibles.findIndex(function (m) { return m.id === solicitud.destino; });
+  if (destino < 0) return { error: 'La mesa de destino ya no está disponible.' };
+  const escuelas = new Map(estado.escuelas.map(function (e) { return [e.id, e.nombre]; }));
+  const op = { t: 'asignaciones', n: n, filas: [] };
+  let tramo, despues;
+  if (solicitud.tipo === 'insertar') {
+    const nombre = limpiarNombre(solicitud.nombre);
+    if (!nombre) return { error: 'Escriba el nombre de la escuela que desea insertar.' };
+    const libre = disponibles.findIndex(function (m, i) { return i >= destino && !m.escuelaId; });
+    if (libre < 0) return { error: 'Falta una mesa libre desde este puesto hasta el final del nivel. Añada una mesa al nivel o elija otro puesto.' };
+    const clave = normalizarNombre(nombre);
+    const existente = estado.escuelas.find(function (e) { return normalizarNombre(e.nombre) === clave; });
+    if (!existente && estado.escuelas.length >= 600) return { error: 'Se alcanzó el límite de escuelas del evento.' };
+    const eid = existente ? existente.id : nuevoId('e');
+    if (!existente) {
+      op.escuelaNueva = { id: eid, nombre: nombre };
+      escuelas.set(eid, nombre);
+    }
+    tramo = disponibles.slice(destino, libre + 1);
+    despues = [eid].concat(tramo.slice(0, -1).map(function (m) { return m.escuelaId; }));
+  } else if (solicitud.tipo === 'mover') {
+    const origen = disponibles.findIndex(function (m) { return m.id === solicitud.origen; });
+    if (origen < 0 || !disponibles[origen].escuelaId) return { error: 'Seleccione una mesa con escuela que se pueda mover.' };
+    if (origen === destino) return { error: 'La escuela ya está en esa mesa.' };
+    const inicio = Math.min(origen, destino);
+    tramo = disponibles.slice(inicio, Math.max(origen, destino) + 1);
+    despues = tramo.map(function (m) { return m.escuelaId; });
+    const escuelaMovida = despues.splice(origen - inicio, 1)[0];
+    despues.splice(destino - inicio, 0, escuelaMovida);
+  } else {
+    return { error: 'Seleccione cómo desea reordenar las escuelas.' };
+  }
+  const filas = [];
+  tramo.forEach(function (m, i) {
+    const antes = m.escuelaId;
+    op.filas.push({ id: m.id, numero: m.numero, antes: antes, despues: despues[i] });
+    if (antes !== despues[i]) filas.push({
+      id: m.id, numero: m.numero, antes: escuelas.get(antes) || '', despues: escuelas.get(despues[i]) || '', conNotas: tienePuntuacion(m)
+    });
+  });
+  if (!filas.length) return { error: 'Las asignaciones ya tienen ese orden.' };
+  return { op: op, filas: filas, conNotas: filas.some(function (f) { return f.conNotas; }) };
+}
+
+// Comprueba el tramo completo antes de tocar una fila, también al deshacer o
+// volver a aplicar una operación pendiente después de recibir datos compartidos.
+function aplicarAsignaciones(estado, nivel, op) {
+  if (!nivel || !Array.isArray(op.filas) || !op.filas.length || op.filas.length > 300) return [];
+  const filas = op.filas;
+  const primera = filas[0], ultima = filas[filas.length - 1];
+  if (!primera || !ultima) return [];
+  const tramo = nivel.mesas.filter(function (m) {
+    return m.numero >= primera.numero && m.numero <= ultima.numero && !mesaReservada(m);
+  });
+  if (tramo.length !== filas.length) return [];
+  const escuelas = new Set(estado.escuelas.map(function (e) { return e.id; }));
+  const nueva = op.escuelaNueva;
+  if (nueva) {
+    const nombre = limpiarNombre(nueva.nombre);
+    if (!nombre || typeof nueva.id !== 'string' || !nueva.id || nueva.id.length > 60 ||
+        escuelas.has(nueva.id) || escuelas.size >= 600 ||
+        estado.escuelas.some(function (e) { return normalizarNombre(e.nombre) === normalizarNombre(nombre); })) return [];
+    escuelas.add(nueva.id);
+  }
+  if (!filas.every(function (f, i) {
+    const m = tramo[i];
+    return f && m.id === f.id && m.numero === f.numero && m.escuelaId === f.antes &&
+      (f.despues === null || escuelas.has(f.despues));
+  })) return [];
+  if (!filas.some(function (f) { return f.antes !== f.despues; })) return [];
+  if (nueva) {
+    if (!filas.some(function (f) { return f.despues === nueva.id; })) return [];
+    estado.escuelas.push({ id: nueva.id, nombre: limpiarNombre(nueva.nombre), descalificada: false });
+    ordenarEscuelas(estado);
+  }
+  const inversas = filas.map(function (f, i) {
+    tramo[i].escuelaId = f.despues;
+    return { id: f.id, numero: f.numero, antes: f.despues, despues: f.antes };
+  });
+  return [{ t: 'asignaciones', n: op.n, filas: inversas }];
+}
+
 // ---- Operaciones ----
 // Todo cambio de los datos es una operación con forma {t: tipo, ...}. La misma función la aplica en la página y en el
 // servicio de sincronización. Devuelve la lista de operaciones que deshacen el cambio (vacía si no hubo cambio).
@@ -794,6 +1000,7 @@ function aplicarOp(estado, op) {
     const clave = normalizarNombre(nombre);
     return estado.escuelas.find(function (e) { return normalizarNombre(e.nombre) === clave; }) || null;
   };
+  if (mesa && cambiaPuntuacion(op) && estadoMesa(mesa, escuela(mesa.escuelaId)) !== 'activa') return [];
   switch (op.t) {
     case 'punto': {
       if (!mesa || !Number.isInteger(op.c) || op.c < 0 || op.c >= N_PROB) return [];
@@ -831,10 +1038,10 @@ function aplicarOp(estado, op) {
     case 'mesa': {
       if (!mesa) return [];
       const inversa = function (v) { return [{ t: 'mesa', n: op.n, id: op.id, campo: op.campo, v: v }]; };
-      if (op.campo === 'dq') {
+      if (op.campo === 'dq' || op.campo === 'ausente') {
         const v = !!op.v;
-        if (mesa.dq === v) return [];
-        mesa.dq = v;
+        if (mesa[op.campo] === v) return [];
+        mesa[op.campo] = v;
         return inversa(!v);
       }
       if (op.campo === 'obs') {
@@ -874,6 +1081,8 @@ function aplicarOp(estado, op) {
       }
       return [];
     }
+    case 'asignaciones':
+      return aplicarAsignaciones(estado, nivel, op);
     case 'mesaEsc': {
       // Asigna la escuela por nombre; si no existe, la registra con el identificador propuesto.
       if (!mesa) return [];
@@ -1003,12 +1212,22 @@ function aplicarOp(estado, op) {
   }
 }
 // Aplica varias operaciones en orden; las inversas quedan en el orden en que deben aplicarse para deshacerlas.
-function aplicarOps(estado, ops) {
+function aplicarOps(estado, ops, alAplicar) {
   let inversas = [];
-  (Array.isArray(ops) ? ops : []).forEach(function (op) { inversas = aplicarOp(estado, op).concat(inversas); });
+  // La decisión, la nota y su anotación forman una sola edición de apelación,
+  // incluso cuando el jurado la deshace después de un cambio en otro equipo.
+  const apelacionBloqueada = Array.isArray(ops) && ops.some(function (op) {
+    return op && op.t === 'mesa' && (op.campo === 'ap0' || op.campo === 'ap1') && edicionBloqueada(estado, op);
+  });
+  if (apelacionBloqueada) return [];
+  (Array.isArray(ops) ? ops : []).forEach(function (op) {
+    const cambios = aplicarOp(estado, op);
+    if (alAplicar) alAplicar(op, cambios.length > 0);
+    inversas = cambios.concat(inversas);
+  });
   // Se limpia al terminar el lote: Deshacer puede recrear una escuela y asignarla
   // a una mesa mediante dos operaciones sucesivas.
-  if (inversas.length && ops.some(function (op) { return op && /^(mesaEsc|mesaEscId|mesaBorrar|escNueva)$/.test(op.t); })) {
+  if (inversas.length && ops.some(function (op) { return op && /^(asignaciones|mesaEsc|mesaEscId|mesaBorrar|escNueva)$/.test(op.t); })) {
     retirarEscuelasSinMesas(estado).forEach(function (e) {
       inversas.unshift({ t: 'escNueva', id: e.id, nombre: e.nombre, descalificada: e.descalificada });
     });
@@ -1022,7 +1241,7 @@ const Logica = {
   esPunto: esPunto, leerPunto: leerPunto, nuevaMesa: nuevaMesa, estadoInicial: estadoInicial, sanear: sanear,
   rondasCompletas: rondasCompletas, clasificarNivel: clasificarNivel, clasificarCopa: clasificarCopa, criterioTexto: criterioTexto,
   incorporarNiveles: incorporarNiveles, matrizNivel: matrizNivel, matrizCopa: matrizCopa, textoSeguro: textoSeguro,
-  csvNivel: csvNivel, csvCopa: csvCopa, aplicarOp: aplicarOp, aplicarOps: aplicarOps
+  csvNivel: csvNivel, csvCopa: csvCopa, aplicarOp: aplicarOp, aplicarOps: aplicarOps, planAsignaciones: planAsignaciones
 };
 /* </LOGICA> */
 
@@ -1179,7 +1398,12 @@ function ejecutar(ops, clave) {
 function deshacer() {
   const e = pilaDeshacer.pop();
   if (!e) return;
-  aplicarOps(estado, e.inv);
+  if (!aplicarOps(estado, e.inv).length) {
+    ultimaClave = '';
+    render();
+    aviso('La mesa cambió o está bloqueada. El cambio ya no se puede deshacer.');
+    return;
+  }
   pilaRehacer.push(e);
   ultimaClave = '';
   registrarCambio(e.inv);
@@ -1189,7 +1413,13 @@ function rehacer() {
   const e = pilaRehacer.pop();
   if (!e) return;
   const inversas = aplicarOps(estado, e.ops);
-  pilaDeshacer.push({ inv: inversas.length ? inversas : e.inv, ops: e.ops });
+  if (!inversas.length) {
+    ultimaClave = '';
+    render();
+    aviso('La mesa cambió o está bloqueada. El cambio ya no se puede rehacer.');
+    return;
+  }
+  pilaDeshacer.push({ inv: inversas, ops: e.ops });
   ultimaClave = '';
   registrarCambio(e.ops);
   aviso('Cambio rehecho.');
@@ -1328,14 +1558,111 @@ function falloDeSinc(e) {
   if (sinc.detenida) guardarSinc();
   renderMarco();
 }
+function mesaParaServicioAnterior(m) {
+  const copia = Object.assign({}, m);
+  const fallo = falloParaServicioAnterior(m);
+  delete copia.ausente;
+  copia.dq = m.ausente || m.dq;
+  copia.dj = fallo.v;
+  copia.dgs = [m.dgs[0], m.dgs[1], fallo.sig];
+  return copia;
+}
+
+// El servidor v1 aplica los lotes en orden, pero no conoce el desplazamiento
+// de asignaciones ni la ausencia. Se traducen las operaciones que acepta el
+// modelo sobre la última copia compartida; todo el desplazamiento viaja junto.
+function prepararLotesAnteriores(bruto, lotes) {
+  const base = sanear(bruto);
+  if (!base) throw new Error('respuesta');
+  const usadas = new Set(base.escuelas.map(function (e) { return e.id; }));
+  const huerfanas = new Map();
+  (bruto.escuelas || []).forEach(function (e) {
+    if (e && !usadas.has(e.id)) huerfanas.set(normalizarNombre(e.nombre), e.id);
+  });
+  const rechazadas = [];
+  const traducidos = lotes.map(function (lote) {
+    const ops = [];
+    function retirarNombreAnterior(nombre) {
+      const clave = normalizarNombre(nombre);
+      if (huerfanas.has(clave)) {
+        ops.push({ t: 'escBorrar', id: huerfanas.get(clave) });
+        huerfanas.delete(clave);
+      }
+    }
+    // Una decisión de apelación (incluidas sus observaciones) se mantiene unida.
+    const bloqueada = lote.ops.some(function (op) { return edicionBloqueada(base, op); });
+    if (bloqueada) rechazadas.push('puntuacion');
+    else aplicarOps(base, lote.ops, function (op, cambio) {
+      if (!cambio) {
+        if (op.t === 'asignaciones') {
+          const mesas = base.niveles[op.n].mesas;
+          const aplicado = op.filas.every(function (f) {
+            return mesas.some(function (m) { return m.id === f.id && m.escuelaId === f.despues; });
+          });
+          if (!aplicado) rechazadas.push('asignaciones');
+        }
+        return;
+      }
+      if (op.t === 'asignaciones') {
+        if (op.escuelaNueva) {
+          retirarNombreAnterior(op.escuelaNueva.nombre);
+          ops.push({ t: 'escNueva', id: op.escuelaNueva.id, nombre: op.escuelaNueva.nombre });
+        }
+        op.filas.forEach(function (f) {
+          if (f.antes !== f.despues) ops.push({ t: 'mesaEscId', n: op.n, id: f.id, eid: f.despues });
+        });
+      } else if (op.t === 'mesa' && (op.campo === 'ausente' || op.campo === 'dq')) {
+        const m = base.niveles[op.n].mesas.find(function (x) { return x.id === op.id; });
+        const fallo = falloParaServicioAnterior(m);
+        ops.push({ t: 'jue', n: op.n, id: op.id, v: fallo.v, sig: fallo.sig },
+          { t: 'mesa', n: op.n, id: op.id, campo: 'dq', v: m.ausente || m.dq });
+      } else if (op.t === 'todo') {
+        const niveles = {};
+        NIVELES.forEach(function (nv) { niveles[nv.id] = { mesas: base.niveles[nv.id].mesas.map(mesaParaServicioAnterior) }; });
+        ops.push({ t: 'todo', estado: { v: 1, evento: base.evento, escuelas: base.escuelas.map(function (e) { return Object.assign({}, e); }), niveles: niveles } });
+        huerfanas.clear();
+      } else if (op.t === 'mesaNueva') {
+        const m = base.niveles[op.n].mesas.find(function (x) { return x.id === op.mesa.id; });
+        ops.push({ t: 'mesaNueva', n: op.n, mesa: mesaParaServicioAnterior(m) });
+      } else {
+        if (op.t === 'escNueva' || op.t === 'mesaEsc') retirarNombreAnterior(op.nombre);
+        ops.push(op);
+      }
+    }).forEach(function (inversa) {
+      // La v1 conserva escuelas sin mesas; retirarlas también allí permite que
+      // un nombre corregido se pueda reutilizar en otro lote con su ID nuevo.
+      if (inversa.t === 'escNueva' && !base.escuelas.some(function (e) { return e.id === inversa.id; })) huerfanas.set(normalizarNombre(inversa.nombre), inversa.id);
+    });
+    return { id: lote.id, ops: ops };
+  });
+  return { lotes: traducidos.filter(function (l) { return l.ops.length; }), rechazadas: rechazadas };
+}
 function enviarCola() {
   if (!sincActiva() || sinc.detenida || sinc.enviando || !sinc.cola.length) return;
   sinc.enviando = true;
   const url = sinc.url;
   const lotes = sinc.cola.slice(0, 40);
   const ids = lotes.map(function (l) { return l.id; });
-  pedir('POST', url, sinc.clave, { k: sinc.clave, rev: sinc.rev, lotes: lotes }).then(function (r) {
+  let rechazos = [];
+  // Una lectura completa también permite detectar un servicio reiniciado antes de escribir.
+  pedir('GET', url, sinc.clave, { rev: -1 }).then(function (actual) {
     if (sinc.url !== url) return;
+    if (sinc.epoca && sinc.epoca !== actual.epoca) { sinc.detenida = true; throw new Error('reinicio'); }
+    if (!actual.estado) throw new Error('respuesta');
+    let envio = lotes;
+    if (!(actual.estado.v >= 2)) {
+      const anterior = prepararLotesAnteriores(actual.estado, lotes);
+      envio = anterior.lotes;
+      rechazos = anterior.rechazadas;
+    }
+    return envio.length ? pedir('POST', url, sinc.clave, { k: sinc.clave, rev: actual.rev, lotes: envio }).then(function (r) {
+      if (r.estado) return r;
+      return pedir('GET', url, sinc.clave, { rev: -1 });
+    }) : actual;
+  }).then(function (r) {
+    if (!r || sinc.url !== url) return;
+    if (!r.estado) throw new Error('respuesta');
+    if (sinc.epoca && sinc.epoca !== r.epoca) { sinc.detenida = true; throw new Error('reinicio'); }
     modificarCola(function (cola) { return cola.filter(function (l) { return ids.indexOf(l.id) < 0; }); });
     adoptar(r);
     exitoDeSinc();
@@ -1343,6 +1670,7 @@ function enviarCola() {
     guardarSinc();
     render();
     sincronizarCasillaActiva();
+    if (rechazos.length) aviso('Un cambio pendiente no pudo aplicarse. Revise las asignaciones y el estado actual de las mesas.');
   }).catch(falloDeSinc).then(function () {
     sinc.enviando = false;
     programar();
@@ -1517,7 +1845,7 @@ function morphNodo(a, b) {
     return;
   }
   const esCampo = a.tagName === 'INPUT' || a.tagName === 'SELECT' || a.tagName === 'TEXTAREA';
-  const enUso = esCampo && a === document.activeElement;
+  const enUso = esCampo && a.type !== 'checkbox' && a.type !== 'radio' && !b.disabled && a === document.activeElement;
   const omitir = function (nombre) {
     return (nombre === 'open' && a.tagName === 'DETAILS') || (enUso && (nombre === 'value' || nombre === 'class'));
   };
@@ -1607,17 +1935,17 @@ function aviso(texto) {
 function dialogo(opc) {
   return new Promise(function (resolver) {
     const capa = document.getElementById('capa-dialogo');
-    const previo = document.activeElement;
+    const previo = opc.volverA || document.activeElement;
     capa.innerHTML = '<div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="dlg-titulo">' +
       '<h2 id="dlg-titulo">' + esc(opc.titulo) + '</h2><div class="dlg-cuerpo">' + opc.cuerpoHtml + '</div>' +
       '<div class="dlg-acciones"><button type="button" class="btn" data-dlg="cancelar">' + esc(opc.cancelar || 'Cancelar') + '</button>' +
-      '<button type="button" class="btn ' + (opc.peligro ? 'peligro-lleno' : 'primario') + '" data-dlg="aceptar">' + esc(opc.aceptar || 'Aceptar') + '</button></div></div>';
+      (opc.aceptar === false ? '' : '<button type="button" class="btn ' + (opc.peligro ? 'peligro-lleno' : 'primario') + '" data-dlg="aceptar">' + esc(opc.aceptar || 'Aceptar') + '</button>') + '</div></div>';
     capa.hidden = false;
-    const cerrar = function (aceptado) {
+    const cerrar = function (aceptado, boton) {
       const dlg = capa.firstElementChild;
       let valor = null;
       if (aceptado) {
-        valor = opc.leer ? opc.leer(dlg) : true;
+        valor = opc.leer ? opc.leer(dlg, boton) : true;
         if (valor === undefined) return;
       }
       capa.hidden = true;
@@ -1629,13 +1957,13 @@ function dialogo(opc) {
     };
     capa.onclick = function (ev) {
       const b = ev.target.closest('[data-dlg]');
-      if (b) cerrar(b.dataset.dlg === 'aceptar');
+      if (b) cerrar(b.dataset.dlg === 'aceptar', b);
       else if (ev.target === capa) cerrar(false);
     };
     capa.onkeydown = function (ev) {
       if (ev.key === 'Escape') { ev.preventDefault(); cerrar(false); return; }
       if (ev.key !== 'Tab') return;
-      const focos = Array.from(capa.querySelectorAll('button, input, select')).filter(function (x) { return !x.disabled; });
+      const focos = Array.from(capa.querySelectorAll('button, input, select, summary')).filter(function (x) { return !x.disabled && x.getClientRects().length; });
       if (!focos.length) return;
       const primero = focos[0];
       const ultimo = focos[focos.length - 1];
@@ -1648,8 +1976,24 @@ function dialogo(opc) {
 }
 
 /* ---------- Fragmentos comunes ---------- */
+function claseFilaMesa(m, e) {
+  const situacion = estadoMesa(m, e);
+  if (situacion === 'descalificada') return 'fila-dq';
+  return situacion === 'ausente' ? 'fila-ausente' : '';
+}
+function marcaEstadoMesa(m, e) {
+  const situacion = estadoMesa(m, e);
+  if (situacion === 'activa') return '';
+  const texto = situacion === 'ausente' ? 'Ausente' : (e && e.descalificada ? 'Escuela descalificada' : 'Descalificada');
+  return '<span class="marca-estado">' + texto + '</span>';
+}
+function controlAsistencia(n, m, e) {
+  return '<label class="asistencia"><input type="checkbox" data-acc="ausencia-mesa" data-n="' + esc(n) + '" data-id="' + esc(m.id) +
+    '" aria-label="No se presentó, mesa ' + m.numero + '"' + (m.ausente ? ' checked' : '') +
+    (estadoMesa(m, e) === 'descalificada' ? ' disabled' : '') + '> No se presentó</label>';
+}
 function etiquetaPos(f) {
-  if (!f.activa) return '<span class="pos-dq">' + (f.dqEscuela ? 'Escuela descalificada' : 'Descalificada') + '</span>';
+  if (!f.activa) return marcaEstadoMesa(f.mesa, f.escuela);
   if (f.pos == null) return '<span class="pos-nula">—</span>';
   return '<span class="pos' + (f.pos <= PREMIADAS ? ' p' + f.pos : '') + '">' + f.pos + '</span>' + (f.empate ? ' <span class="emp">empate</span>' : '');
 }
@@ -1659,7 +2003,7 @@ function nombreEscuela(f) {
 function textoEstadoNivel(c) {
   const partes = [];
   switch (c.estado) {
-    case 'sin-activas': partes.push('Todas las mesas están descalificadas.'); break;
+    case 'sin-activas': partes.push('Sin mesas activas en este nivel.'); break;
     case 'sin-iniciar': partes.push('Sin puntuaciones registradas.'); break;
     case 'en-curso': partes.push(c.k > 0 ? 'Ronda ' + c.k + ' de ' + N_PROB + ' completada.' : 'Ninguna ronda completada.'); break;
     case 'desempate': partes.push('Diez rondas completadas. Desempate pendiente en posiciones premiadas.'); break;
@@ -1724,6 +2068,30 @@ function htmlMarco(clas) {
 }
 
 /* ---------- Vista: mesas y escuelas ---------- */
+function tarjetaMesa(nv, m, hayEscuelas) {
+  const e = m.escuelaId ? escuelaPorId(m.escuelaId) : null;
+  const fija = mesaReservada(m);
+  const datos = ' data-n="' + nv.id + '" data-id="' + esc(m.id) + '"';
+  const nombre = e ? esc(e.nombre) : '';
+  const entrada = '<input type="text" class="campo" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="120" placeholder="Sin asignar" aria-label="Escuela de la mesa ' +
+    m.numero + '" data-acc="mesa-escuela"' + datos + (e ? ' tabindex="-1"' : '') + (fija ? ' disabled' : '') + ' value="' + nombre + '">';
+  let nombreVisible = '';
+  if (e && fija) nombreVisible = '<span class="nombre-tarjeta">' + nombre + '</span>';
+  else if (e) nombreVisible = '<button type="button" class="nombre-tarjeta" data-acc="editar-asignacion" data-tarjeta-escuela aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Editar el nombre de la escuela"' + datos +
+    ' aria-label="' + nombre + ', mesa ' + m.numero + '. Editar escuela">' + nombre + '</button>';
+  const elegirDeshabilitado = fija ? ' disabled title="Esta mesa está reservada"' : (!hayEscuelas ? ' disabled title="Todavía no hay escuelas registradas"' : '');
+  const agarre = e && !fija ? '<button type="button" class="agarre-escuela solo-visible no-imprimir" data-agarre-escuela' + datos +
+    ' aria-label="Mover ' + nombre + ', mesa ' + m.numero + '" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Arrastrar la escuela. Con el teclado, use Alt + ↑ o Alt + ↓."></button>' : '';
+  return '<article class="tarjeta-mesa ' + claseFilaMesa(m, e) + '" data-tarjeta-mesa data-k="' + esc(m.id) + '"' + datos + ' aria-label="Mesa ' + m.numero + ' de ' + nv.nombre + '">' +
+    agarre +
+    '<div class="tarjeta-cabecera" data-k="cabecera-mesa"><label><span class="tarjeta-etiqueta">Mesa</span><input type="text" inputmode="numeric" maxlength="4" class="campo num" aria-label="Número de la mesa ' +
+      m.numero + '" data-acc="mesa-numero"' + datos + (fija ? ' disabled' : '') + ' value="' + m.numero + '"></label>' +
+    '<div class="col-escuela"><span class="tarjeta-etiqueta">Escuela</span><div class="encuadre-escuela' + (e ? ' con-nombre' : '') + '">' + entrada + nombreVisible + '</div>' +
+    '<div class="acciones-escuela no-imprimir"><button type="button" class="btn-texto" data-acc="elegir-escuela"' + datos + elegirDeshabilitado + '>Elegir escuela</button>' +
+    (fija ? '' : '<button type="button" class="btn-texto" data-acc="insertar-escuela"' + datos + '>Insertar escuela aquí</button>') + '</div></div></div>' +
+    '<div class="tarjeta-asistencia"><span class="tarjeta-etiqueta">Asistencia</span>' + controlAsistencia(nv.id, m, e) + marcaEstadoMesa(m, e) +
+    '<button type="button" class="btn-texto eliminar-mesa no-imprimir" data-acc="del-mesa"' + datos + ' aria-label="Eliminar la mesa ' + m.numero + ' del nivel ' + nv.nombre + '">Eliminar mesa</button></div></article>';
+}
 function vistaConfig() {
   const escuelas = estado.escuelas.slice().sort(function (a, b) { return compararNombres(a.nombre, b.nombre); });
   const filasEsc = escuelas.map(function (e) {
@@ -1745,19 +2113,13 @@ function vistaConfig() {
 
   const niveles = NIVELES.map(function (nv) {
     const mesas = estado.niveles[nv.id].mesas;
-    const filas = mesas.map(function (m) {
-      const e = m.escuelaId ? escuelaPorId(m.escuelaId) : null;
-      return '<tr data-k="' + esc(m.id) + '">' +
-        '<td><input type="text" inputmode="numeric" maxlength="4" class="campo num" aria-label="Número de la mesa ' + m.numero + '" data-acc="mesa-numero" data-n="' + nv.id + '" data-id="' + esc(m.id) + '" value="' + m.numero + '"></td>' +
-        '<td class="col-escuela c-esc"><input type="text" class="campo" list="lista-escuelas" maxlength="120" placeholder="Sin asignar" aria-label="Escuela de la mesa ' + m.numero + '" data-acc="mesa-escuela" data-n="' + nv.id + '" data-id="' + esc(m.id) + '" value="' + (e ? esc(e.nombre) : '') + '"></td>' +
-        '<td><button type="button" class="btn-texto" data-acc="del-mesa" data-n="' + nv.id + '" data-id="' + esc(m.id) + '" aria-label="Eliminar la mesa ' + m.numero + ' del nivel ' + nv.nombre + '">Eliminar</button></td></tr>';
-    }).join('');
+    const tarjetas = mesas.map(function (m) { return tarjetaMesa(nv, m, escuelas.length > 0); }).join('');
     return '<section class="bloque" data-k="cfg-' + nv.id + '">' +
       '<h3>' + nv.nombre + '<span class="cuenta">' + mesas.length + ' ' + plural(mesas.length, 'mesa', 'mesas') + '</span></h3>' +
       '<div class="acciones"><label class="etiqueta-campo">Cantidad <input type="number" class="campo num" id="cantidad-' + nv.id + '" data-libre min="1" max="100" value="1"></label>' +
       '<button type="button" class="btn" data-acc="add-mesas" data-n="' + nv.id + '">Añadir mesas</button></div>' +
       (mesas.length
-        ? '<div class="tabla-desliz"><table class="hoja"><thead><tr><th scope="col">Mesa</th><th scope="col" class="col-escuela c-esc">Escuela</th><th scope="col"><span class="tenue">Acción</span></th></tr></thead><tbody>' + filas + '</tbody></table></div>'
+        ? '<div class="lista-tarjetas">' + tarjetas + '</div>'
         : '<p class="vacio">Sin mesas registradas.</p>') +
       '</section>';
   }).join('');
@@ -1767,11 +2129,10 @@ function vistaConfig() {
     '<p class="aviso-linea solo-oculto">Las escuelas están ocultas. Para asignarlas a las mesas, desactive «Ocultar escuelas».</p>' +
     '<section class="bloque" data-k="cfg-evento"><h3>Evento</h3>' +
     '<label class="etiqueta-campo larga">Nombre del evento <input type="text" class="campo ancho" maxlength="120" data-acc="evento" value="' + esc(estado.evento) + '"></label></section>' +
-    '<p class="ayuda nota-niveles solo-visible">En la fila de cada mesa, escriba el nombre de la escuela o seleccione uno de la lista.</p>' +
+    '<p class="ayuda nota-niveles solo-visible">Toque el nombre para editarlo. Para mover la escuela, arrastre los puntos del borde izquierdo y suelte en la línea entre las mesas.</p>' +
     '<div class="rejilla-niveles">' + niveles + '</div>' +
     '<details class="bloque panel-escuelas solo-visible" data-k="cfg-escuelas"><summary>Administrar escuelas<span class="cuenta">' + escuelas.length + ' ' + plural(escuelas.length, 'escuela', 'escuelas') + '</span></summary>' +
     (escuelas.length ? '<p class="ayuda">Los cambios de nombre y las descalificaciones se aplican a todas las mesas de la escuela. Para combinar dos escuelas, cambie el nombre de una por el de la otra.</p>' : '') + tablaEsc + '</details>' +
-    '<datalist id="lista-escuelas">' + escuelas.map(function (e) { return '<option value="' + esc(e.nombre) + '"></option>'; }).join('') + '</datalist>' +
     '</div>';
 }
 
@@ -1793,17 +2154,18 @@ function seccionCaptura(nv, c) {
   }
   const filas = c.filas.map(function (f, r) {
     const m = f.mesa;
+    const clase = claseFilaMesa(m, f.escuela);
     let celdas = '';
     for (let j = 0; j < N_PROB; j++) {
       celdas += '<td class="c-p' + (j === 4 ? ' receso' : '') + (j >= c.k ? ' pend' : '') + '"><input type="text" inputmode="numeric" autocomplete="off" aria-label="Mesa ' + m.numero + ', problema ' + (j + 1) +
-        '" data-acc="punto" data-n="' + nv.id + '" data-id="' + esc(m.id) + '" data-r="' + r + '" data-c="' + j + '" value="' + (m.p[j] == null ? '' : m.p[j]) + '"></td>';
+        '" data-acc="punto" data-n="' + nv.id + '" data-id="' + esc(m.id) + '" data-r="' + r + '" data-c="' + j + '" value="' + (m.p[j] == null ? '' : m.p[j]) + '"' + (f.activa ? '' : ' disabled') + '></td>';
     }
-    const apel = m.ap.indexOf('pendiente') >= 0 ? '<span class="marca-ap" title="Apelación pendiente">apelación</span>' : '';
-    return '<tr data-k="' + esc(m.id) + '"' + (f.activa ? '' : ' class="fila-dq"') + '>' +
-      '<th scope="row" class="c-mesa"><span class="num-mesa">' + m.numero + '</span>' + apel + '</th>' +
+    const apel = f.activa && m.ap.indexOf('pendiente') >= 0 ? '<span class="marca-ap" title="Apelación pendiente">apelación</span>' : '';
+    return '<tr data-k="' + esc(m.id) + '"' + (clase ? ' class="' + clase + '"' : '') + '>' +
+      '<th scope="row" class="c-mesa"><span class="num-mesa">' + m.numero + '</span>' + marcaEstadoMesa(m, f.escuela) + apel + '</th>' +
       '<td class="col-escuela c-esc">' + nombreEscuela(f) + '</td>' + celdas +
-      '<td class="c-total">' + (c.k ? f.total : '<span class="pos-nula">—</span>') + '</td>' +
-      '<td class="c-pos">' + etiquetaPos(f) + '</td></tr>';
+      '<td class="c-total">' + (f.activa && c.k ? f.total : '<span class="pos-nula">—</span>') + '</td>' +
+      '<td class="c-pos">' + (f.activa ? etiquetaPos(f) : '—') + '</td></tr>';
   }).join('');
   return '<section class="bloque" data-k="captura"><h3>Puntuaciones</h3>' +
     '<p class="ayuda">Puntuaciones enteras de 0 a ' + MAX_PTS + ' por problema. La nota se guarda al salir de la casilla o pulsar Intro. Para borrar una nota, deje la casilla vacía y salga de ella. Intro y las flechas permiten pasar de una casilla a otra. El total y la posición cuentan las rondas calificadas para todas las mesas activas. Las puntuaciones de las demás rondas se muestran en gris.</p>' +
@@ -1865,15 +2227,15 @@ function tablaResultados(c, o) {
     let ac = 0;
     for (let j = 0; j < N_PROB; j++) {
       let txt = '';
-      if (j < c.k && m.p[j] != null) { ac += m.p[j]; txt = o.acumulado ? ac : m.p[j]; }
+      if (f.activa && j < c.k && m.p[j] != null) { ac += m.p[j]; txt = o.acumulado ? ac : m.p[j]; }
       tds += '<td class="c-p' + (j === 4 ? ' receso' : '') + '">' + txt + '</td>';
     }
     const premio = f.activa && f.pos != null && f.pos <= PREMIADAS;
-    return '<tr' + (f.activa ? (premio ? ' class="premio"' : '') : ' class="fila-dq"') + '>' +
+    return '<tr' + (f.activa ? (premio ? ' class="premio"' : '') : ' class="' + claseFilaMesa(m, f.escuela) + '"') + '>' +
       '<td class="c-pos">' + etiquetaPos(f) + '</td>' +
       '<th scope="row" class="c-mesa"><span class="num-mesa">' + m.numero + '</span></th>' +
       (o.escuelas !== 'no' ? '<td class="c-esc' + (o.escuelas === 'col' ? ' col-escuela' : '') + '">' + nombreEscuela(f) + '</td>' : '') +
-      tds + '<td class="c-total">' + (c.k ? f.total : '<span class="pos-nula">—</span>') + '</td>' +
+      tds + '<td class="c-total">' + (f.activa && c.k ? f.total : '<span class="pos-nula">—</span>') + '</td>' +
       (c.hayPremiado ? '<td class="c-d">' + (f.d1 == null ? '' : f.d1) + '</td><td class="c-d">' + (f.d2 == null ? '' : f.d2) + '</td>' : '') +
       (o.criterio ? '<td class="c-crit">' + esc(criterioTexto(f)) + '</td>' : '') + '</tr>';
   }).join('');
@@ -1892,10 +2254,12 @@ function seccionClasificacion(nv, c) {
     (c.k ? tablaResultados(c, { escuelas: 'col', acumulado: ui.acumulado, orden: 'posicion', criterio: true }) : '') + '</section>';
 }
 function seccionIncidencias(nv, c) {
-  const nDq = c.filas.filter(function (f) { return !f.activa; }).length;
+  const nDq = c.filas.filter(function (f) { return f.estadoMesa === 'descalificada'; }).length;
+  const nAusentes = c.filas.filter(function (f) { return f.estadoMesa === 'ausente'; }).length;
   const resumen = [];
   if (c.apelacionesPendientes) resumen.push(c.apelacionesPendientes + ' ' + plural(c.apelacionesPendientes, 'apelación pendiente', 'apelaciones pendientes'));
   if (nDq) resumen.push(nDq + ' ' + plural(nDq, 'mesa descalificada', 'mesas descalificadas'));
+  if (nAusentes) resumen.push(nAusentes + ' ' + plural(nAusentes, 'mesa ausente', 'mesas ausentes'));
   const opciones = function (v) {
     return ESTADOS_APELACION.map(function (e) { return '<option value="' + e + '"' + (e === v ? ' selected' : '') + '>' + TEXTO_APELACION[e] + '</option>'; }).join('');
   };
@@ -1908,18 +2272,19 @@ function seccionIncidencias(nv, c) {
   const filas = c.filas.map(function (f) {
     const m = f.mesa;
     const comun = ' data-n="' + nv.id + '" data-id="' + esc(m.id) + '"';
-    return '<tr data-k="' + esc(m.id) + '"' + (f.activa ? '' : ' class="fila-dq"') + '>' +
-      '<th scope="row" class="c-mesa"><span class="num-mesa">' + m.numero + '</span></th>' +
+    const bloqueo = f.activa ? '' : ' disabled';
+    return '<tr data-k="' + esc(m.id) + '" class="' + claseFilaMesa(m, f.escuela) + '">' +
+      '<th scope="row" class="c-mesa"><span class="num-mesa">' + m.numero + '</span>' + marcaEstadoMesa(m, f.escuela) + '</th>' +
       '<td class="col-escuela c-esc">' + nombreEscuela(f) + '</td>' +
-      '<td><select class="campo" aria-label="Apelación de la mesa ' + m.numero + ', problemas 1 a 5" data-acc="apelacion" data-i="0"' + comun + '>' + opciones(m.ap[0]) + '</select></td>' +
-      '<td><select class="campo" aria-label="Apelación de la mesa ' + m.numero + ', problemas 6 a 10" data-acc="apelacion" data-i="1"' + comun + '>' + opciones(m.ap[1]) + '</select></td>' +
-      '<td>' + (f.dqEscuela ? '<span class="pos-dq">Escuela descalificada</span>'
-        : '<input type="checkbox" aria-label="Descalificar la mesa ' + m.numero + '" data-acc="dq-mesa"' + comun + (m.dq ? ' checked' : '') + '>') + '</td>' +
+      '<td><select class="campo" aria-label="Apelación de la mesa ' + m.numero + ', problemas 1 a 5" data-acc="apelacion" data-i="0"' + comun + bloqueo + '>' + opciones(m.ap[0]) + '</select></td>' +
+      '<td><select class="campo" aria-label="Apelación de la mesa ' + m.numero + ', problemas 6 a 10" data-acc="apelacion" data-i="1"' + comun + bloqueo + '>' + opciones(m.ap[1]) + '</select></td>' +
+      '<td>' + (f.dqEscuela ? 'Por escuela'
+        : '<input type="checkbox" aria-label="Descalificar la mesa ' + m.numero + '" data-acc="dq-mesa"' + comun + (m.dq ? ' checked' : '') + (f.estadoMesa === 'ausente' ? ' disabled' : '') + '>') + '</td>' +
       '<td class="c-obs"><input type="text" class="campo" maxlength="300" aria-label="Observaciones de la mesa ' + m.numero + '" data-acc="obs"' + comun + ' value="' + esc(m.obs) + '"></td></tr>';
   }).join('');
   return '<details class="bloque" data-k="incidencias"' + (resumen.length ? ' open' : '') + '>' +
     '<summary>Apelaciones, descalificaciones y observaciones' + (resumen.length ? '<span class="cuenta">' + resumen.join('; ') + '</span>' : '') + '</summary>' +
-    '<p class="ayuda">Cada mesa dispone de una apelación para los problemas 1 a 5 y otra para los problemas 6 a 10 (regla 18). Una mesa descalificada conserva sus puntuaciones, pero queda fuera de la clasificación y de la Copa.</p>' +
+    '<p class="ayuda">Cada mesa dispone de una apelación para los problemas 1 a 5 y otra para los problemas 6 a 10 (regla 18). Las mesas ausentes y las descalificadas quedan fuera de la clasificación y de la Copa. Sus puntuaciones quedan disponibles para consulta.</p>' +
     '<div class="tabla-desliz"><table class="hoja"><thead><tr><th scope="col" class="c-mesa">Mesa</th><th scope="col" class="col-escuela c-esc">Escuela</th>' +
     '<th scope="col">Apelación, problemas 1 a 5</th><th scope="col">Apelación, problemas 6 a 10</th><th scope="col">Descalificada</th><th scope="col" class="c-obs">Observaciones</th></tr></thead>' +
     '<tbody>' + filas + '</tbody></table></div>' +
@@ -1937,17 +2302,24 @@ function vistaNivel(nv, c) {
 /* ---------- Vista: Copa ---------- */
 function tablaCopa(copa) {
   const filas = copa.filas.map(function (a) {
-    const dq = a.escuela.descalificada;
-    const nivel = function (id) { return !dq && a.mesasNivel[id] ? a.porNivel[id] : '<span class="tenue">—</span>'; };
+    const activa = a.estado === 'activa';
+    const nivel = function (id) { return activa && a.mesasNivel[id] ? a.porNivel[id] : '<span class="tenue">—</span>'; };
     let pos;
-    if (dq) pos = '<span class="pos-dq">Descalificada</span>';
+    if (!activa) {
+      const motivo = a.estado === 'ausente' ? 'Ausente' : (a.estado === 'descalificada' ? 'Descalificada' : 'Sin mesas activas');
+      pos = '<span class="marca-estado">' + motivo + '</span>';
+    }
     else if (a.pos == null) pos = '<span class="pos-nula">—</span>';
     else pos = '<span class="pos' + (a.pos <= 3 ? ' p' + a.pos : '') + '">' + a.pos + '</span>' + (a.empate ? ' <span class="emp">empate</span>' : '');
-    return '<tr' + (dq ? ' class="fila-dq"' : (a.pos != null && a.pos <= 3 ? ' class="premio"' : '')) + '>' +
+    const clase = !activa ? (a.estado === 'descalificada' ? 'fila-dq' : 'fila-ausente') : (a.pos != null && a.pos <= 3 ? 'premio' : '');
+    const detalle = [];
+    if (a.mesasAusentes) detalle.push(a.mesasAusentes + ' ' + plural(a.mesasAusentes, 'ausente', 'ausentes'));
+    if (a.mesasDq) detalle.push(a.mesasDq + ' ' + plural(a.mesasDq, 'descalificada', 'descalificadas'));
+    return '<tr class="' + clase + '">' +
       '<td class="c-pos">' + pos + '</td><td class="c-esc">' + esc(a.escuela.nombre) + '</td>' +
       '<td class="c-p">' + nivel('elemental') + '</td><td class="c-p">' + nivel('intermedia') + '</td><td class="c-p">' + nivel('superior') + '</td>' +
-      '<td class="c-total">' + (dq ? '<span class="tenue">—</span>' : a.total) + '</td>' +
-      '<td>' + a.mesas + (a.mesasDq ? ' <span class="tenue">(' + a.mesasDq + ' ' + plural(a.mesasDq, 'descalificada', 'descalificadas') + ')</span>' : '') + '</td></tr>';
+      '<td class="c-total">' + (activa ? a.total : '<span class="tenue">—</span>') + '</td>' +
+      '<td>' + a.mesas + (detalle.length ? ' <span class="tenue">(' + detalle.join(', ') + ')</span>' : '') + '</td></tr>';
   }).join('');
   return '<div class="tabla-desliz"><table class="hoja"><thead><tr><th scope="col" class="c-pos">Posición</th><th scope="col" class="c-esc">Escuela</th>' +
     '<th scope="col">Elemental</th><th scope="col">Intermedia</th><th scope="col">Superior</th><th scope="col" class="c-total">Total</th><th scope="col">Mesas</th></tr></thead>' +
@@ -1995,6 +2367,7 @@ function vistaPublica(clas, copa) {
     const c = clas[nivelId];
     titulo = 'Nivel ' + nv.nombre;
     if (!c.nMesas) estadoTxt = '';
+    else if (!c.nActivas) estadoTxt = 'Sin mesas activas en este nivel.';
     else if (c.k === 0) estadoTxt = 'Sin rondas completadas.';
     else if (c.k < N_PROB) estadoTxt = 'Resultados tras la ronda ' + c.k + ' de ' + N_PROB + '.';
     else if (c.estado === 'desempate') estadoTxt = 'Diez rondas completadas. Desempate pendiente.';
@@ -2065,7 +2438,9 @@ function vistaDatos() {
     'Las puntuaciones de desempate solo ordenan a las mesas empatadas; no se suman al total. Cada una vale para el grupo de mesas con el que se registró: si el grupo cambia por una corrección posterior, se registra de nuevo.</li>' +
     '<li><strong>Empates fuera de las posiciones premiadas.</strong> Se aplica directamente la comparación desde el Problema 10 hasta el Problema 1, sin rondas de desempate. Lo mismo ocurre cuando, tras la primera ronda, el empate que persiste ya no afecta posiciones premiadas.</li>' +
     '<li><strong>Empate total.</strong> Las mesas que coinciden en todas las puntuaciones comparten la posición, salvo determinación de los jueces (regla 21).</li>' +
-    '<li><strong>Descalificación</strong> (reglas 3 y 7). La mesa o la escuela descalificada conserva sus puntuaciones registradas, queda fuera de la clasificación y sus puntos no cuentan para la Copa.</li>' +
+    '<li><strong>Asistencia.</strong> Marque «No se presentó» en la mesa del nivel correspondiente. La mesa conserva su número y la escuela asignada. Puede reactivarla desde esa misma fila.</li>' +
+    '<li><strong>Descalificación</strong> (reglas 3 y 7). La descalificación de una mesa se aplica a ese nivel. La descalificación desde «Administrar escuelas» se aplica a todas las mesas de esa escuela.</li>' +
+    '<li><strong>Mesas ausentes o descalificadas.</strong> Las puntuaciones registradas se conservan para consulta del jurado y quedan bloqueadas. Estas mesas quedan fuera de las posiciones y de la suma de la Copa. Sus notas y apelaciones pendientes tampoco impiden cerrar una ronda o la Copa.</li>' +
     '<li><strong>Apelaciones</strong> (regla 18). Cada mesa dispone de una apelación para los problemas 1 a 5 y otra para los problemas 6 a 10.</li>' +
     '<li><strong>Copa de escuelas.</strong> El total de cada escuela es la suma de los totales de sus mesas activas en los tres niveles. Las escuelas con el mismo total comparten posición y la siguiente recibe el número consecutivo. Los resultados son provisionales mientras haya rondas pendientes, apelaciones pendientes o mesas activas sin escuela asignada.</li>' +
     '<li><strong>Cambios simultáneos.</strong> Con la sincronización activa, si dos equipos modifican el mismo dato, se conserva el último cambio recibido por el servicio.</li>' +
@@ -2095,6 +2470,7 @@ function render() {
   else if (ui.tab === 'datos') html = vistaDatos();
   else html = vistaNivel(NIVELES.find(function (nv) { return nv.id === ui.tab; }), clas[ui.tab]);
   morph(document.getElementById('vista'), html);
+  if (gestoEscuela) revisarGestoEscuela();
 }
 // Actualiza solo la cabecera (estado de guardado y de sincronización); en «Datos y reglas» ese estado también está en la vista.
 function renderMarco() {
@@ -2114,7 +2490,11 @@ function leerHash() {
 }
 
 /* ---------- Acciones ---------- */
+function admitePuntos(m) {
+  return !!m && estadoMesa(m, escuelaPorId(m.escuelaId)) === 'activa';
+}
 function alEscribirPunto(el) {
+  if (el.disabled) return;
   puntoEnEdicion = el;
   const invalido = leerPunto(el.value) === undefined;
   el.classList.toggle('invalido', invalido);
@@ -2131,7 +2511,7 @@ function confirmarPunto(el) {
   if (!m) return;
   const valor = leerPunto(el.value);
   const previo = m.p[col];
-  if (valor !== undefined && valor !== previo) ejecutar([{ t: 'punto', n: n, id: id, c: col, v: valor }]);
+  if (admitePuntos(m) && valor !== undefined && valor !== previo) ejecutar([{ t: 'punto', n: n, id: id, c: col, v: valor }]);
   el.value = m.p[col] == null ? '' : String(m.p[col]);
 }
 function renombrarEscuela(el) {
@@ -2159,6 +2539,20 @@ function asignarEscuela(el) {
   const id = el.dataset.id;
   const m = buscarMesa(n, id);
   if (!m) return;
+  if (mesaReservada(m)) {
+    const actual = escuelaPorId(m.escuelaId);
+    el.value = actual ? actual.nombre : '';
+    return;
+  }
+  const original = el.asignacionAlEntrar;
+  if (original) {
+    const actual = escuelaPorId(m.escuelaId);
+    if (m.escuelaId !== original.id || (actual ? actual.nombre : '') !== original.nombre) {
+      el.value = actual ? actual.nombre : '';
+      aviso('La asignación cambió durante la edición. Revise el nombre actual.');
+      return;
+    }
+  }
   const nombre = limpiarNombre(el.value);
   if (!nombre) {
     if (m.escuelaId) ejecutar([{ t: 'mesaEsc', n: n, id: id, nombre: '' }]);
@@ -2177,6 +2571,102 @@ function asignarEscuela(el) {
   }
   const asignada = escuelaPorNombre(nombre);
   if (asignada) el.value = asignada.nombre;
+}
+function buscadorEscuelas() {
+  return '<label for="buscar-escuela">Buscar por nombre</label><input class="campo campo-asignacion-modal" type="text" id="buscar-escuela" autocomplete="off" autocorrect="off" spellcheck="false">' +
+    '<div class="lista-eleccion"></div>';
+}
+function prepararBuscador(dlg, seleccionar) {
+  const busqueda = dlg.querySelector('#buscar-escuela');
+  const lista = dlg.querySelector('.lista-eleccion');
+  const mostrar = function () {
+    const clave = normalizarNombre(busqueda.value);
+    const opciones = estado.escuelas.filter(function (e) { return normalizarNombre(e.nombre).includes(clave); })
+      .sort(function (a, b) { return compararNombres(a.nombre, b.nombre); });
+    lista.innerHTML = opciones.map(function (e) {
+      return '<button type="button" data-escuela-opcion="' + esc(e.id) + '"' + (seleccionar ? '' : ' data-dlg="aceptar"') + '>' +
+        esc(e.nombre) + (e.descalificada ? ' (descalificada)' : '') + '</button>';
+    }).join('') || '<p class="tenue" role="status">Ninguna escuela coincide.</p>';
+  };
+  busqueda.addEventListener('input', mostrar);
+  if (seleccionar) lista.addEventListener('click', function (ev) {
+    const boton = ev.target.closest('button[data-escuela-opcion]');
+    const escuela = boton && escuelaPorId(boton.dataset.escuelaOpcion);
+    if (escuela) seleccionar(escuela);
+  });
+  mostrar();
+  return busqueda;
+}
+function elegirEscuela(n, id, boton) {
+  const m = buscarMesa(n, id);
+  if (!m || mesaReservada(m)) return;
+  const original = m.escuelaId;
+  dialogo({
+    titulo: 'Elegir escuela · Mesa ' + m.numero, cuerpoHtml: buscadorEscuelas(), aceptar: false, volverA: boton,
+    preparar: function (dlg) { prepararBuscador(dlg).focus(); },
+    leer: function (dlg, boton) { return boton.dataset.escuelaOpcion; }
+  }).then(function (eid) {
+    if (!eid) return;
+    const actual = buscarMesa(n, id);
+    const escuela = escuelaPorId(eid);
+    if (!actual || mesaReservada(actual) || actual.escuelaId !== original || !escuela) {
+      aviso('La mesa o la escuela cambió. Revise la asignación actual.');
+      return;
+    }
+    if (eid !== original) ejecutar([{ t: 'mesaEsc', n: n, id: id, nombre: escuela.nombre, eid: eid }]);
+  });
+}
+function previaAsignaciones(plan) {
+  if (plan.error) return '<p class="aviso-linea atencion" role="status">' + esc(plan.error) + '</p>';
+  const conNotas = plan.filas.filter(function (f) { return f.conNotas; }).map(function (f) { return f.numero; });
+  const avisoNotas = conNotas.length ? '<p class="aviso-linea atencion">Ya hay puntuaciones en ' + fraseMesas(conNotas) + '.</p>' : '';
+  const filas = plan.filas.map(function (f) {
+    return '<tr><th scope="row">' + f.numero + '</th><td>' + esc(f.antes || 'Sin asignar') + '</td><td>' + esc(f.despues || 'Sin asignar') + '</td></tr>';
+  }).join('');
+  return avisoNotas + '<p>Los números y los puntos permanecen en sus mesas. Revise las asignaciones antes de aplicar el cambio.</p>' +
+    '<div class="tabla-desliz"><table class="hoja"><thead><tr><th scope="col">Mesa</th><th scope="col">Antes</th><th scope="col">Después</th></tr></thead><tbody>' + filas + '</tbody></table></div>';
+}
+function insertarEscuela(n, id, boton) {
+  const m = buscarMesa(n, id);
+  if (!m || mesaReservada(m)) return;
+  const nivelNombre = NIVELES.find(function (nv) { return nv.id === n; }).nombre;
+  const encabezado = nivelNombre + ' · Mesa ' + m.numero;
+  const campoHtml = '<label for="nombre-insertado">Escuela que ocupará la mesa ' + m.numero + '</label>' +
+    '<input type="text" class="campo campo-asignacion-modal" id="nombre-insertado" maxlength="120" autocomplete="off" autocorrect="off" spellcheck="false">' +
+    (estado.escuelas.length ? '<details><summary>Elegir escuela registrada</summary>' + buscadorEscuelas() + '</details>' : '');
+  let plan;
+  dialogo({
+    titulo: 'Insertar escuela aquí',
+    cuerpoHtml: '<p>' + encabezado + '</p>' + campoHtml + '<div class="previa-asignacion"></div>',
+    aceptar: 'Aplicar cambio', volverA: boton,
+    preparar: function (dlg) {
+      const campo = dlg.querySelector('#nombre-insertado');
+      const vista = dlg.querySelector('.previa-asignacion');
+      const aplicar = dlg.querySelector('[data-dlg="aceptar"]');
+      const actualizar = function () {
+        plan = campo.value.trim() ? planAsignaciones(estado, n, { tipo: 'insertar', destino: id, nombre: campo.value }) : null;
+        vista.innerHTML = plan ? previaAsignaciones(plan) : '';
+        aplicar.disabled = !plan || !!plan.error;
+      };
+      campo.addEventListener('input', actualizar);
+      if (dlg.querySelector('#buscar-escuela')) {
+        prepararBuscador(dlg, function (escuela) {
+          campo.value = escuela.nombre;
+          dlg.querySelector('details').open = false;
+          actualizar();
+          if (aplicar.disabled) campo.focus();
+          else aplicar.focus();
+        });
+      }
+      actualizar();
+      campo.focus();
+    },
+    leer: function () { return plan && plan.op ? plan.op : undefined; }
+  }).then(function (op) {
+    if (!op) return;
+    if (ejecutar([op])) aviso('Escuela insertada.');
+    else aviso('Las asignaciones cambiaron. Abra de nuevo la vista previa.');
+  });
 }
 function eliminarEscuela(id) {
   const e = escuelaPorId(id);
@@ -2222,7 +2712,7 @@ function cambiarNumeroMesa(el) {
 function eliminarMesa(n, id) {
   const m = buscarMesa(n, id);
   if (!m) return;
-  const conDatos = m.p.some(function (v) { return v != null; }) || m.d.some(function (v) { return v != null; }) || m.dq || m.obs || m.resoluciones.length || m.ap.some(function (a) { return a; });
+  const conDatos = m.p.some(function (v) { return v != null; }) || m.d.some(function (v) { return v != null; }) || m.dq || m.ausente || m.obs || m.resoluciones.length || m.ap.some(function (a) { return a; });
   if (!conDatos) { ejecutar([{ t: 'mesaBorrar', n: n, id: id }]); return; }
   const nv = NIVELES.find(function (x) { return x.id === n; });
   dialogo({
@@ -2236,7 +2726,7 @@ function cambiarApelacion(el) {
   const id = el.dataset.id;
   const bloque = Number(el.dataset.i);
   const mesa = buscarMesa(n, id);
-  if (!mesa) return;
+  if (!admitePuntos(mesa)) return;
   const decision = el.value;
   const estadoPrevio = mesa.ap[bloque];
   const campo = 'ap' + bloque;
@@ -2306,7 +2796,7 @@ function cambiarApelacion(el) {
     const actual = buscarMesa(n, id);
     if (actual && document.contains(el)) el.value = actual.ap[bloque];
     if (!r) return;
-    if (!actual || actual.ap[bloque] !== estadoPrevio || actual.p[r.c] !== puntos[r.c]) {
+    if (!admitePuntos(actual) || actual.ap[bloque] !== estadoPrevio || actual.p[r.c] !== puntos[r.c]) {
       aviso('La mesa cambió mientras revisaba la apelación. Abra la decisión para verificar los datos actualizados.');
       return;
     }
@@ -2328,7 +2818,7 @@ function cambiarDesempate(el) {
   const n = el.dataset.n;
   const id = el.dataset.id;
   const m = buscarMesa(n, id);
-  if (!m) return;
+  if (!admitePuntos(m)) return;
   const sig = el.dataset.sig;
   if (el.dataset.acc === 'jueces') {
     const t = el.value.trim();
@@ -2506,6 +2996,9 @@ function alCambiar(ev) {
     case 'dq-mesa':
       ejecutar([{ t: 'mesa', n: n, id: id, campo: 'dq', v: el.checked }]);
       break;
+    case 'ausencia-mesa':
+      if (!el.disabled) ejecutar([{ t: 'mesa', n: n, id: id, campo: 'ausente', v: el.checked }]);
+      break;
     case 'obs': {
       const texto = el.value.replace(/\s+/g, ' ').trim().slice(0, 300);
       const m = buscarMesa(n, id);
@@ -2540,9 +3033,12 @@ function alCambiar(ev) {
 }
 function alPulsar(ev) {
   const enlace = ev.target.closest('a[data-tab]');
-  if (enlace) { ev.preventDefault(); irA(enlace.dataset.tab); return; }
   const b = ev.target.closest('button[data-acc]');
-  if (!b || b.disabled) return;
+  if (!enlace && (!b || b.disabled)) return;
+  // En pantallas táctiles, pulsar un botón puede dejar el campo de texto enfocado.
+  const campoEscuela = document.activeElement;
+  if (campoEscuela && campoEscuela.matches('input[data-acc="mesa-escuela"]')) campoEscuela.blur();
+  if (enlace) { ev.preventDefault(); irA(enlace.dataset.tab); return; }
   const d = b.dataset;
   switch (d.acc) {
     case 'deshacer': deshacer(); break;
@@ -2550,6 +3046,13 @@ function alPulsar(ev) {
     case 'tema': ui.tema = ui.tema === 'noche' ? 'claro' : 'noche'; guardarUi(); render(); break;
     case 'imprimir': window.print(); break;
     case 'del-escuela': eliminarEscuela(d.id); break;
+    case 'editar-asignacion': {
+      const campo = b.closest('[data-tarjeta-mesa]').querySelector('input[data-acc="mesa-escuela"]');
+      if (!campo.disabled) campo.focus();
+      break;
+    }
+    case 'elegir-escuela': elegirEscuela(d.n, d.id, b); break;
+    case 'insertar-escuela': insertarEscuela(d.n, d.id, b); break;
     case 'add-mesas': anadirMesas(d.n); break;
     case 'del-mesa': eliminarMesa(d.n, d.id); break;
     case 'pub-nivel': ui.pubNivel = d.v; guardarUi(); render(); break;
@@ -2590,35 +3093,38 @@ function alPulsar(ev) {
   }
 }
 function alTeclear(ev) {
-  if (!document.getElementById('capa-dialogo').hidden) return;
+  if (ev.isComposing || !document.getElementById('capa-dialogo').hidden) return;
   const el = ev.target;
   if (!el || !el.matches) return;
   if (el.matches('input[data-acc="punto"]')) {
     const r = +el.dataset.r;
     const c = +el.dataset.c;
-    let nr = r;
-    let nc = c;
-    if (ev.key === 'ArrowUp') nr -= 1;
-    else if (ev.key === 'ArrowDown' || ev.key === 'Enter') nr += 1;
-    else if (ev.key === 'ArrowLeft') nc -= 1;
-    else if (ev.key === 'ArrowRight') nc += 1;
-    else return;
+    if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(ev.key)) return;
     ev.preventDefault();
     const tabla = el.closest('table');
-    let destino = tabla.querySelector('input[data-acc="punto"][data-r="' + nr + '"][data-c="' + nc + '"]');
-    if (!destino && ev.key === 'Enter') destino = tabla.querySelector('input[data-acc="punto"][data-r="0"][data-c="' + (c + 1) + '"]');
+    const editables = 'input[data-acc="punto"]:enabled';
+    let destino;
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+      const nc = c + (ev.key === 'ArrowLeft' ? -1 : 1);
+      destino = tabla.querySelector(editables + '[data-r="' + r + '"][data-c="' + nc + '"]');
+    } else {
+      const columna = Array.from(tabla.querySelectorAll(editables + '[data-c="' + c + '"]'));
+      const actual = columna.indexOf(el);
+      destino = columna[actual + (ev.key === 'ArrowUp' ? -1 : 1)];
+      if (!destino && ev.key === 'Enter') destino = tabla.querySelector(editables + '[data-c="' + (c + 1) + '"]');
+    }
     if (destino) destino.focus();
     else if (ev.key === 'Enter') el.blur();
     return;
   }
   if (ev.key !== 'Enter') return;
   if (el.id && el.id.indexOf('cantidad-') === 0) { ev.preventDefault(); anadirMesas(el.id.slice(9)); return; }
-  if (el.matches('input[data-acc="desempate"], input[data-acc="jueces"], input[data-acc="obs"], input[data-acc="mesa-numero"], input[data-acc="escuela-nombre"], input[data-acc="evento"]')) {
+  if (el.matches('input[data-acc="desempate"], input[data-acc="jueces"], input[data-acc="obs"], input[data-acc="mesa-escuela"], input[data-acc="mesa-numero"], input[data-acc="escuela-nombre"], input[data-acc="evento"]')) {
     ev.preventDefault();
-    const tabla = el.closest('table');
+    const tabla = el.closest('table, .lista-tarjetas');
     if (tabla) {
       const selector = 'input[data-acc="' + el.dataset.acc + '"]' + (el.dataset.i != null ? '[data-i="' + el.dataset.i + '"]' : '');
-      const lista = Array.from(tabla.querySelectorAll(selector));
+      const lista = Array.from(tabla.querySelectorAll(selector + ':enabled'));
       const siguiente = lista[lista.indexOf(el) + 1];
       if (siguiente) { siguiente.focus(); return; }
     }
@@ -2626,7 +3132,265 @@ function alTeclear(ev) {
   }
 }
 
+/* ---------- Arrastre de las escuelas entre las mesas de un nivel ---------- */
+let gestoEscuela = null;
+let omitirClicDeArrastre = false;
+
+function ordenDeMesas(n) {
+  return JSON.stringify(estado.niveles[n].mesas.map(function (m) {
+    return [m.id, m.numero, m.escuelaId, mesaReservada(m)];
+  }));
+}
+
+function terminarGestoEscuela() {
+  const g = gestoEscuela;
+  if (!g) return;
+  gestoEscuela = null;
+  if (!g.fantasma) return;
+  cancelAnimationFrame(g.cuadro);
+  if (g.tipo === 'puntero' && g.boton.hasPointerCapture(g.puntero)) g.boton.releasePointerCapture(g.puntero);
+  g.fantasma.remove();
+  g.linea.remove();
+  g.nombre.classList.remove('levantada');
+  document.body.classList.remove('arrastrando-escuela');
+  omitirClicDeArrastre = true;
+}
+
+function revisarGestoEscuela() {
+  const g = gestoEscuela;
+  if (g && (!g.boton.isConnected || ui.tab !== 'config' || ui.ocultarEscuelas ||
+      !document.getElementById('capa-dialogo').hidden || ordenDeMesas(g.n) !== g.orden)) {
+    terminarGestoEscuela();
+  }
+}
+
+// Cada hueco físico señala la mesa que recibirá la escuela al reordenar las
+// asignaciones móviles. La mesa de origen ya está levantada y las reservadas
+// permanecen en su puesto.
+function destinosPorHueco(tarjetas, reservadas, origen) {
+  const disponibles = tarjetas.filter(function (t) { return !reservadas.has(t.dataset.id); });
+  const destinos = [];
+  let puesto = 0;
+  tarjetas.forEach(function (t) {
+    destinos.push(disponibles[puesto]);
+    if (t.dataset.id !== origen && !reservadas.has(t.dataset.id)) puesto++;
+  });
+  destinos.push(disponibles[puesto]);
+  return destinos;
+}
+
+function calcularDestinoArrastre(g) {
+  const limites = g.lista.getBoundingClientRect();
+  if (g.x < limites.left || g.x > limites.right || g.y < limites.top || g.y > limites.bottom ||
+      g.y < 0 || g.y >= window.innerHeight || g.x < 0 || g.x >= window.innerWidth) return null;
+  const bajo = document.elementFromPoint(g.x, g.y);
+  if (!bajo || !g.lista.contains(bajo)) return null;
+  const tarjeta = bajo.closest('[data-tarjeta-mesa]');
+  if (tarjeta && g.reservadas.has(tarjeta.dataset.id)) return null;
+
+  // Todas las coordenadas entre los centros de dos mesas señalan el mismo hueco.
+  let izq = 0, der = g.tarjetas.length;
+  while (izq < der) {
+    const medio = (izq + der) >>> 1;
+    const rect = g.tarjetas[medio].getBoundingClientRect();
+    if (g.y < (rect.top + rect.bottom) / 2) der = medio;
+    else izq = medio + 1;
+  }
+  const destino = g.destinosPorHueco[izq];
+  if (!destino || destino.dataset.id === g.id) return null;
+  const anterior = g.tarjetas[izq - 1], siguiente = g.tarjetas[izq];
+  let y;
+  if (!anterior) y = siguiente.getBoundingClientRect().top;
+  else if (!siguiente) y = anterior.getBoundingClientRect().bottom;
+  else y = (anterior.getBoundingClientRect().bottom + siguiente.getBoundingClientRect().top) / 2;
+  return { id: destino.dataset.id, x: limites.left, y: y, ancho: limites.width };
+}
+
+function marcarDestinoArrastre(g) {
+  const d = calcularDestinoArrastre(g);
+  g.linea.hidden = !d;
+  if (d) {
+    g.linea.style.width = d.ancho + 'px';
+    g.linea.style.transform = 'translate(' + d.x + 'px,' + d.y + 'px) translateY(-50%)';
+  }
+}
+
+function actualizarArrastre(g, tiempo) {
+  if (gestoEscuela !== g || !g.fantasma) return;
+  const dt = Math.min(40, Math.max(0, tiempo - g.ultimoCuadro));
+  g.ultimoCuadro = tiempo;
+  g.fantasma.style.transform = 'translate(' + Math.max(4, Math.min(window.innerWidth - g.ancho - 4, g.x - g.dx)) +
+    'px,' + (g.y - g.dy - 5) + 'px)';
+  if (g.movido) {
+    const limites = g.lista.getBoundingClientRect();
+    const borde = Math.min(76, window.innerHeight / 6);
+    if (g.x >= limites.left && g.x <= limites.right && g.y >= limites.top && g.y <= limites.bottom) {
+      let velocidad = 0;
+      if (g.y >= 0 && g.y < borde && limites.top < 0) velocidad = -(borde - g.y) / borde;
+      if (g.y <= window.innerHeight && g.y > window.innerHeight - borde && limites.bottom > window.innerHeight)
+        velocidad = (g.y - window.innerHeight + borde) / borde;
+      if (velocidad) window.scrollBy(0, velocidad * dt * 0.8);
+    }
+    marcarDestinoArrastre(g);
+  }
+  g.cuadro = requestAnimationFrame(function (t) { actualizarArrastre(g, t); });
+}
+
+function levantarEscuela(g) {
+  revisarGestoEscuela();
+  if (gestoEscuela !== g) return;
+  const lista = g.boton.closest('.lista-tarjetas');
+  const reservadas = new Set(estado.niveles[g.n].mesas.filter(mesaReservada).map(function (m) { return m.id; }));
+  if (g.tipo === 'puntero') {
+    try { g.boton.setPointerCapture(g.puntero); } catch (e) { /* El puntero ya salió de la ventana. */ }
+  }
+  g.tarjetas = Array.from(lista.querySelectorAll('[data-tarjeta-mesa]'));
+  g.reservadas = reservadas;
+  g.destinosPorHueco = destinosPorHueco(g.tarjetas, reservadas, g.id);
+  g.lista = lista;
+  const rect = g.nombre.getBoundingClientRect();
+  g.ancho = rect.width;
+  g.dx = Math.min(16, rect.width / 2);
+  g.dy = Math.min(20, rect.height / 2);
+  g.fantasma = document.createElement('div');
+  g.fantasma.className = 'escuela-en-arrastre';
+  g.fantasma.textContent = g.nombre.textContent;
+  g.fantasma.style.width = rect.width + 'px';
+  g.fantasma.setAttribute('aria-hidden', 'true');
+  g.linea = document.createElement('div');
+  g.linea.className = 'linea-insercion-mesa';
+  g.linea.hidden = true;
+  g.linea.setAttribute('aria-hidden', 'true');
+  document.body.append(g.fantasma, g.linea);
+  document.body.classList.add('arrastrando-escuela');
+  g.nombre.classList.add('levantada');
+  g.ultimoCuadro = performance.now();
+  actualizarArrastre(g, g.ultimoCuadro);
+}
+
+function prepararArrastre(objetivo, x, y, tipo, puntero) {
+  omitirClicDeArrastre = false;
+  if (ui.tab !== 'config' || ui.ocultarEscuelas || !objetivo.closest) return;
+  const boton = objetivo.closest('[data-agarre-escuela]');
+  if (!boton || boton.disabled) return;
+  // En iPad, la pulsación del agarre también termina la edición de un nombre.
+  const campo = document.activeElement;
+  if (campo && campo.matches('input[data-acc="mesa-escuela"]')) campo.blur();
+  if (!boton.isConnected) return;
+  const n = boton.dataset.n, id = boton.dataset.id;
+  const mesa = buscarMesa(n, id);
+  if (!mesa || !mesa.escuelaId || mesaReservada(mesa)) return;
+  const nombre = boton.closest('[data-tarjeta-mesa]').querySelector('[data-tarjeta-escuela]');
+  if (!nombre) return;
+  const g = { boton: boton, nombre: nombre, n: n, id: id, orden: ordenDeMesas(n), tipo: tipo, puntero: puntero,
+    x0: x, y0: y, x: x, y: y, movido: false };
+  gestoEscuela = g;
+  levantarEscuela(g);
+}
+
+function desplazarEscuela(g, punto, evento) {
+  g.x = punto.clientX;
+  g.y = punto.clientY;
+  if (evento.cancelable) evento.preventDefault();
+  if (g.x !== g.x0 || g.y !== g.y0) g.movido = true;
+  if (g.movido) marcarDestinoArrastre(g);
+}
+
+function soltarEscuela(g, punto, evento) {
+  if (!g.fantasma) { terminarGestoEscuela(); return; }
+  desplazarEscuela(g, punto, evento);
+  const d = g.movido && calcularDestinoArrastre(g);
+  terminarGestoEscuela();
+  if (!d || ui.tab !== 'config' || ui.ocultarEscuelas || ordenDeMesas(g.n) !== g.orden) return;
+  const plan = planAsignaciones(estado, g.n, { tipo: 'mover', origen: g.id, destino: d.id });
+  if (plan.op && ejecutar([plan.op])) aviso('Escuela movida a la mesa ' + buscarMesa(g.n, d.id).numero + '.');
+}
+
+function activarArrastreEscuelas() {
+  // El clic que sigue a un arrastre puede no llegar en una pantalla táctil.
+  // Una pulsación nueva, incluso sobre Deshacer en la cabecera, siempre vale.
+  document.addEventListener('pointerdown', function () { omitirClicDeArrastre = false; }, true);
+  document.addEventListener('touchstart', function () { omitirClicDeArrastre = false; }, { passive: true, capture: true });
+  // Solo el agarre inicia el gesto. El resto de la tarjeta permite desplazar la página.
+  const vista = document.getElementById('vista');
+  vista.addEventListener('touchstart', function (ev) {
+    terminarGestoEscuela();
+    if (ev.touches.length !== 1) return;
+    const t = ev.touches[0];
+    prepararArrastre(ev.target, t.clientX, t.clientY, 'tacto', t.identifier);
+  }, { passive: true });
+  document.addEventListener('touchstart', function (ev) {
+    if (ev.touches.length > 1) terminarGestoEscuela();
+  }, { passive: true, capture: true });
+  vista.addEventListener('touchmove', function (ev) {
+    const g = gestoEscuela;
+    if (!g || g.tipo !== 'tacto') return;
+    const t = Array.from(ev.changedTouches).find(function (p) { return p.identifier === g.puntero; });
+    if (t) desplazarEscuela(g, t, ev);
+  }, { passive: false });
+  vista.addEventListener('touchend', function (ev) {
+    const g = gestoEscuela;
+    if (!g || g.tipo !== 'tacto') return;
+    const t = Array.from(ev.changedTouches).find(function (p) { return p.identifier === g.puntero; });
+    if (t) soltarEscuela(g, t, ev);
+  }, { passive: false });
+  vista.addEventListener('touchcancel', terminarGestoEscuela);
+  vista.addEventListener('pointerdown', function (ev) {
+    if (ev.pointerType === 'touch') return;
+    terminarGestoEscuela();
+    if (!ev.isPrimary || ev.button !== 0) return;
+    prepararArrastre(ev.target, ev.clientX, ev.clientY, 'puntero', ev.pointerId);
+  });
+  window.addEventListener('pointermove', function (ev) {
+    const g = gestoEscuela;
+    if (!g || g.tipo !== 'puntero' || ev.pointerId !== g.puntero) return;
+    if (!(ev.buttons & 1)) { terminarGestoEscuela(); return; }
+    desplazarEscuela(g, ev, ev);
+  });
+  window.addEventListener('pointerup', function (ev) {
+    const g = gestoEscuela;
+    if (g && g.tipo === 'puntero' && ev.pointerId === g.puntero) soltarEscuela(g, ev, ev);
+  });
+  window.addEventListener('pointercancel', function (ev) {
+    if (gestoEscuela && gestoEscuela.tipo === 'puntero' && ev.pointerId === gestoEscuela.puntero) terminarGestoEscuela();
+  });
+  vista.addEventListener('lostpointercapture', function (ev) {
+    if (gestoEscuela && gestoEscuela.tipo === 'puntero' && ev.pointerId === gestoEscuela.puntero) terminarGestoEscuela();
+  });
+  vista.addEventListener('contextmenu', function (ev) {
+    if (gestoEscuela || ev.target.closest('[data-agarre-escuela]')) ev.preventDefault();
+  });
+  document.addEventListener('click', function (ev) {
+    if (omitirClicDeArrastre && ev.detail !== 0) {
+      omitirClicDeArrastre = false; ev.preventDefault(); ev.stopImmediatePropagation();
+    }
+  }, true);
+  window.addEventListener('blur', terminarGestoEscuela);
+  window.addEventListener('pagehide', terminarGestoEscuela);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) terminarGestoEscuela(); });
+  document.addEventListener('keydown', function (ev) {
+    omitirClicDeArrastre = false;
+    if (ev.key === 'Escape') { terminarGestoEscuela(); return; }
+    const boton = ev.target.closest && ev.target.closest('[data-agarre-escuela], [data-tarjeta-escuela]');
+    if (!boton || !ev.altKey || !['ArrowUp', 'ArrowDown'].includes(ev.key) || ui.ocultarEscuelas) return;
+    ev.preventDefault();
+    const n = boton.dataset.n, id = boton.dataset.id;
+    const mesas = estado.niveles[n].mesas.filter(function (m) { return !mesaReservada(m); });
+    const i = mesas.findIndex(function (m) { return m.id === id; });
+    const destino = mesas[i + (ev.key === 'ArrowUp' ? -1 : 1)];
+    if (i < 0 || !destino) return;
+    const plan = planAsignaciones(estado, n, { tipo: 'mover', origen: id, destino: destino.id });
+    if (!plan.op || !ejecutar([plan.op])) return;
+    const nivel = document.querySelector('[data-k="cfg-' + n + '"]');
+    const selector = boton.hasAttribute('data-agarre-escuela') ? '[data-agarre-escuela]' : '[data-tarjeta-escuela]';
+    const siguiente = Array.from(nivel.querySelectorAll(selector)).find(function (b) { return b.dataset.id === destino.id; });
+    if (siguiente) siguiente.focus();
+    aviso('Escuela movida a la mesa ' + destino.numero + '.');
+  });
+}
+
 function iniciar() {
+  activarArrastreEscuelas();
   leerUi();
   guardadoOk = probarAlmacen();
   try {
@@ -2646,6 +3410,13 @@ function iniciar() {
   document.addEventListener('click', alPulsar);
   document.addEventListener('keydown', alTeclear);
   document.addEventListener('focusin', function (ev) {
+    if (ev.target.matches && ev.target.matches('input[data-acc="mesa-escuela"]')) {
+      const m = buscarMesa(ev.target.dataset.n, ev.target.dataset.id);
+      if (m) {
+        const e = escuelaPorId(m.escuelaId);
+        ev.target.asignacionAlEntrar = { id: m.escuelaId, nombre: e ? e.nombre : '' };
+      }
+    }
     if (ev.target.matches && ev.target.matches('input[data-acc="punto"], input[data-acc="desempate"], input[data-acc="jueces"], input[data-acc="mesa-numero"], input[data-acc="mesa-escuela"]')) ev.target.select();
   });
   document.addEventListener('focusout', function (ev) {
