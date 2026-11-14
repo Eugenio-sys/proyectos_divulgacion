@@ -258,13 +258,18 @@ button.nombre-tarjeta { cursor: text; }
 
 /* Vista pública */
 .barra-publica { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 16px; }
-.segmento { display: inline-flex; }
+.segmento { display: inline-flex; flex-wrap: wrap; }
 .segmento button { border: 1.5px solid var(--titulo); background: var(--superficie); color: var(--titulo); padding: 6px 14px; cursor: pointer; margin-left: -1.5px; font-family: var(--f-num); font-size: 1.02rem; }
 .segmento button:first-child { margin-left: 0; }
 .segmento button.activo { background: var(--marca); border-color: var(--marca); color: var(--sobre-marca); }
-.segmento button:disabled { opacity: .45; cursor: default; }
 .lienzo-publico { background: var(--papel); font-size: clamp(15px, 1.3vw, 26px); }
 .lienzo-publico:fullscreen { padding: 3vh 3vw; overflow: auto; }
+.lienzo-publico:-webkit-full-screen { width: 100%; height: 100%; padding: 3vh 3vw; overflow: auto; }
+.salir-pantalla-publica { display: none; }
+.lienzo-publico:fullscreen .salir-pantalla-publica { display: inline; }
+.lienzo-publico:fullscreen .entrar-pantalla-publica { display: none; }
+.lienzo-publico:-webkit-full-screen .salir-pantalla-publica { display: inline; }
+.lienzo-publico:-webkit-full-screen .entrar-pantalla-publica { display: none; }
 .cab-publica { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; border-bottom: 4px solid var(--oro); padding-bottom: 8px; margin-bottom: 12px; }
 .cab-publica h2 { font-size: 2.2em; line-height: 1.05; }
 .cab-publica .evento { margin: 0; width: 100%; color: var(--texto-suave); font-size: .92em; }
@@ -1329,6 +1334,7 @@ function guardar() {
     guardadoOk = true;
     horaGuardado = new Date();
   } catch (e) { guardadoOk = false; }
+  if (guardadoOk && emision.ficha) programarPublicacion();
 }
 function leerUi() {
   try {
@@ -1530,6 +1536,7 @@ function adoptar(r) {
         });
       });
       sinc.cola.forEach(function (l) { aplicarOps(nuevo, l.ops); });
+      if (emision.ficha && esOtraCompetencia(estado, nuevo)) retirarEnlacePublico();
       cambio = JSON.stringify(nuevo) !== JSON.stringify(estado);
       estado = nuevo;
       if (actualizarNombrePredeterminado()) cambio = true;
@@ -1747,7 +1754,10 @@ function conectar(url, clave) {
       sinc.detenida = false;
       sinc.ultimaSinc = new Date();
       sinc.ultimoCambio = Date.now();
-      if (!subir) { estado = remoto; actualizarNombrePredeterminado(); }
+      if (!subir) {
+        if (emision.ficha && esOtraCompetencia(estado, remoto)) retirarEnlacePublico();
+        estado = remoto; actualizarNombrePredeterminado();
+      }
       pilaDeshacer.length = 0;
       pilaRehacer.length = 0;
       ultimaClave = '';
@@ -1806,14 +1816,14 @@ function copiarInvitacion() {
   const enlace = enlaceDeInvitacion();
   const mostrar = function () {
     dialogo({
-      titulo: 'Enlace de invitación',
+      titulo: 'Enlace de edición para el jurado',
       cuerpoHtml: '<p>Quien abra este enlace conecta su equipo con estos datos y puede modificarlos.</p>' +
-        '<input type="text" class="campo" style="width:100%" readonly aria-label="Enlace de invitación" value="' + esc(enlace) + '">',
+        '<input type="text" class="campo" style="width:100%" readonly aria-label="Enlace de edición para el jurado" value="' + esc(enlace) + '">',
       aceptar: 'Cerrar'
     });
   };
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(enlace).then(function () { aviso('Enlace de invitación copiado.'); }, mostrar);
+    navigator.clipboard.writeText(enlace).then(function () { aviso('Enlace de edición del jurado copiado.'); }, mostrar);
   } else mostrar();
 }
 function atenderInvitacion() {
@@ -2346,14 +2356,81 @@ function vistaCopa(copa) {
   return '<div class="vista" data-k="v-copa"><div class="encabezado-vista"><h2>Copa de escuelas</h2></div>' + cuerpo + '</div>';
 }
 
+function textoEstadoPublicoNivel(c) {
+  if (!c.nMesas) return '';
+  if (!c.nActivas) return 'Sin mesas activas en este nivel.';
+  if (!c.k) return 'Sin rondas completadas.';
+  if (c.k < N_PROB) return 'Resultados tras la ronda ' + c.k + ' de ' + N_PROB + '.';
+  if (c.estado === 'desempate') return 'Diez rondas completadas. Desempate pendiente.';
+  return c.apelacionesPendientes ? 'Resultados sujetos a apelaciones pendientes.' : 'Resultados finales.';
+}
+
+// Construir por lista de campos: nunca serializar el estado del jurado o la conexión.
+function datosPublicos(competencia, mostrarEscuelas) {
+  const clas = {};
+  const niveles = {};
+  NIVELES.forEach(function (nv) {
+    const c = clasificarNivel(competencia, nv.id);
+    clas[nv.id] = c;
+    const filas = c.orden.map(function (f) {
+      const fila = {
+        mesa: f.mesa.numero, pos: f.pos, empate: f.empate, estado: f.estadoMesa,
+        puntos: f.activa ? f.mesa.p.slice(0, c.k) : [],
+        total: f.activa && c.k ? f.total : null, d1: f.d1, d2: f.d2
+      };
+      if (mostrarEscuelas) fila.escuela = f.escuela ? f.escuela.nombre : null;
+      return fila;
+    });
+    niveles[nv.id] = {
+      estado: textoEstadoPublicoNivel(c), desempates: c.hayPremiado, filas: filas,
+      notas: c.grupos.filter(function (g) { return g.premiado; }).flatMap(notasDesempate)
+    };
+  });
+  const copa = clasificarCopa(competencia, clas);
+  const filasCopa = copa.filas.map(function (a) {
+    const activa = a.estado === 'activa';
+    return {
+      escuela: a.escuela.nombre, pos: a.pos, empate: a.empate, estado: a.estado,
+      puntos: NIVELES.map(function (nv) { return activa && a.mesasNivel[nv.id] ? a.porNivel[nv.id] : null; }),
+      total: activa ? a.total : null, mesas: a.mesas, ausentes: a.mesasAusentes, descalificadas: a.mesasDq
+    };
+  });
+  return {
+    v: 1, evento: competencia.evento, mostrarEscuelas: !!mostrarEscuelas, niveles: niveles,
+    copa: {
+      estado: textoEstadoCopa(copa), filas: filasCopa,
+      notas: copa.mesasSinEscuela.map(function (m) {
+        const puntos = m.rondas ? m.puntos + ' ' + plural(m.puntos, 'punto', 'puntos') : 'sin rondas completadas';
+        return 'Mesa ' + m.numero + ' de ' + m.nivel + ' (' + puntos + ')';
+      })
+    }
+  };
+}
+
 /* ---------- Vista pública ---------- */
+const CATEGORIAS_PUBLICAS = NIVELES.concat([{ id: 'copa', nombre: 'Copa' }]);
+const SEGUNDOS_ROTACION = 15;
+let temporizadorRotacion = null;
+
+function pausarRotacionPublica() {
+  if (temporizadorRotacion === null) return;
+  clearInterval(temporizadorRotacion);
+  temporizadorRotacion = null;
+}
+function alternarRotacionPublica() {
+  if (temporizadorRotacion !== null) pausarRotacionPublica();
+  else temporizadorRotacion = setInterval(function () {
+    const indice = CATEGORIAS_PUBLICAS.findIndex(function (nv) { return nv.id === ui.pubNivel; });
+    ui.pubNivel = CATEGORIAS_PUBLICAS[(indice + 1) % CATEGORIAS_PUBLICAS.length].id;
+    render();
+  }, SEGUNDOS_ROTACION * 1000);
+  render();
+}
 function vistaPublica(clas, copa) {
-  const nivelId = ui.pubNivel === 'copa' && !ui.pubEscuelas ? 'elemental' : ui.pubNivel;
-  const botones = NIVELES.map(function (nv) {
+  const nivelId = ui.pubNivel;
+  const botones = CATEGORIAS_PUBLICAS.map(function (nv) {
     return '<button type="button" data-acc="pub-nivel" data-v="' + nv.id + '" aria-pressed="' + (nivelId === nv.id) + '"' + (nivelId === nv.id ? ' class="activo"' : '') + '>' + nv.nombre + '</button>';
-  }).join('') +
-    '<button type="button" data-acc="pub-nivel" data-v="copa" aria-pressed="' + (nivelId === 'copa') + '"' + (nivelId === 'copa' ? ' class="activo"' : '') +
-    (ui.pubEscuelas ? '' : ' disabled title="Disponible al mostrar las escuelas"') + '>Copa</button>';
+  }).join('');
   let titulo;
   let estadoTxt;
   let tabla;
@@ -2366,12 +2443,7 @@ function vistaPublica(clas, copa) {
     const nv = NIVELES.find(function (x) { return x.id === nivelId; });
     const c = clas[nivelId];
     titulo = 'Nivel ' + nv.nombre;
-    if (!c.nMesas) estadoTxt = '';
-    else if (!c.nActivas) estadoTxt = 'Sin mesas activas en este nivel.';
-    else if (c.k === 0) estadoTxt = 'Sin rondas completadas.';
-    else if (c.k < N_PROB) estadoTxt = 'Resultados tras la ronda ' + c.k + ' de ' + N_PROB + '.';
-    else if (c.estado === 'desempate') estadoTxt = 'Diez rondas completadas. Desempate pendiente.';
-    else estadoTxt = c.apelacionesPendientes ? 'Resultados sujetos a apelaciones pendientes.' : 'Resultados finales.';
+    estadoTxt = textoEstadoPublicoNivel(c);
     tabla = c.nMesas
       ? tablaResultados(c, { escuelas: ui.pubEscuelas ? 'fija' : 'no', acumulado: false, orden: ui.pubOrden, criterio: false, ancho: true })
       : '<p class="vacio">No hay mesas registradas en este nivel.</p>';
@@ -2380,16 +2452,229 @@ function vistaPublica(clas, copa) {
     if (lista.length) notas = '<ul class="notas-publicas">' + lista.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
   }
   return '<div class="vista" data-k="v-publica">' +
+    '<section class="bloque no-imprimir" data-k="enlace-publico"><h3>Enlace para el público</h3>' +
+    '<div id="controles-enlace-publico">' + controlesEnlacePublico() + '</div></section>' +
+    '<div class="lienzo-publico" id="lienzo-publico">' +
     '<div class="barra-publica no-imprimir">' +
     '<div class="segmento" role="group" aria-label="Resultados que se muestran">' + botones + '</div>' +
+    '<button type="button" class="btn" data-acc="pub-rotacion" aria-pressed="' + (temporizadorRotacion !== null) + '">' +
+    (temporizadorRotacion !== null ? 'Pausar rotación' : 'Iniciar rotación (' + SEGUNDOS_ROTACION + ' s)') + '</button>' +
     '<label class="etiqueta-campo">Orden <select class="campo" data-acc="pub-orden"' + (nivelId === 'copa' ? ' disabled' : '') + '>' +
     '<option value="posicion"' + (ui.pubOrden === 'posicion' ? ' selected' : '') + '>Por posición</option>' +
     '<option value="mesa"' + (ui.pubOrden === 'mesa' ? ' selected' : '') + '>Por número de mesa</option></select></label>' +
-    '<label class="interruptor"><input type="checkbox" data-acc="pub-escuelas"' + (ui.pubEscuelas ? ' checked' : '') + '> Mostrar escuelas</label>' +
-    '<button type="button" class="btn" data-acc="pantalla-completa">Pantalla completa</button></div>' +
-    '<div class="lienzo-publico" id="lienzo-publico">' +
+    '<label class="interruptor"><input type="checkbox" data-acc="pub-escuelas"' + (ui.pubEscuelas ? ' checked' : '') + '> Mostrar escuelas en los niveles</label>' +
+    '<button type="button" class="btn" data-acc="pantalla-completa"><span class="entrar-pantalla-publica">Pantalla completa</span><span class="salir-pantalla-publica">Salir de pantalla completa</span></button></div>' +
     '<div class="cab-publica"><p class="evento">' + esc(estado.evento) + '</p><h2>' + titulo + '</h2><p class="estado">' + estadoTxt + '</p></div>' +
     tabla + notas + '</div></div>';
+}
+
+/* ---------- Publicación del marcador de solo lectura ---------- */
+const SERVICIO_PUBLICO = 'https://priml-marcador.grassyclock.chatgpt.site';
+const CLAVE_PUBLICA = 'priml_resultados_publicacion';
+const emision = { ficha: null, idConfirmado: '', revision: -1, contenido: '', mensaje: '', reloj: null, ocupada: false, pendiente: false, fallos: 0 };
+
+function fichaPublicaGuardada() {
+  try {
+    const f = JSON.parse(localStorage.getItem(CLAVE_PUBLICA));
+    return f && /^[a-f0-9]{32}$/.test(f.id) && /^[a-f0-9]{64}$/.test(f.secreto) ? f : null;
+  } catch (e) { return null; }
+}
+function leerFichaPublica() {
+  const ficha = fichaPublicaGuardada();
+  if (!ficha || !emision.ficha || ficha.id !== emision.ficha.id) {
+    emision.revision = -1;
+    emision.contenido = '';
+    emision.idConfirmado = '';
+    emision.mensaje = '';
+    emision.fallos = 0;
+  }
+  if (ficha && ficha.id === emision.idConfirmado && ficha.revision > emision.revision) {
+    emision.revision = -1;
+    emision.contenido = '';
+  }
+  emision.ficha = ficha;
+  if (ficha) ui.pubEscuelas = !!ficha.escuelas;
+  return ficha;
+}
+function guardarFichaPublica(ficha) {
+  try {
+    if (ficha) localStorage.setItem(CLAVE_PUBLICA, JSON.stringify(ficha));
+    else localStorage.removeItem(CLAVE_PUBLICA);
+  } catch (e) {
+    aviso('El navegador no pudo guardar la configuración del enlace. Revise el espacio disponible.');
+    return false;
+  }
+  leerFichaPublica();
+  return true;
+}
+function cambiarFichaPublica(id, cambios) {
+  const actual = fichaPublicaGuardada();
+  return actual && actual.id === id && guardarFichaPublica(Object.assign(actual, cambios));
+}
+function enlacePublico(ficha) { return SERVICIO_PUBLICO + '/v/' + ficha.id; }
+function controlesEnlacePublico() {
+  const f = emision.ficha;
+  let controles;
+  let texto;
+  if (!f) {
+    controles = '<button type="button" class="btn" data-acc="pub-generar">Generar enlace público</button>';
+    texto = 'La Copa muestra los nombres de las escuelas. En los tres niveles, usted decide si se muestran. Mantenga abierta la aplicación en este navegador para publicar los cambios.';
+  } else {
+    if (f.retirando) {
+      controles = '';
+      texto = 'Retirando el enlace público…';
+    } else {
+      controles = (f.confirmada ? '<button type="button" class="btn" data-acc="pub-copiar">Copiar enlace público</button>' +
+        '<a class="btn" href="' + esc(enlacePublico(f)) + '" target="_blank" rel="noopener noreferrer">Abrir vista del público</a>' : '') +
+        '<button type="button" class="btn" data-acc="pub-retirar">Retirar enlace</button>';
+      texto = f.confirmada ? 'Enlace activo. Mantenga este archivo abierto para publicar los cambios.' : 'Preparando el enlace público…';
+    }
+    if (emision.fallos) controles += '<button type="button" class="btn" data-acc="pub-reintentar">Reintentar</button>';
+    texto = emision.mensaje || texto;
+  }
+  return '<div class="acciones">' + controles + '</div><p class="ayuda" role="status">' + esc(texto) + '</p>';
+}
+function refrescarEnlacePublico() {
+  if (ui.tab !== 'publica') return;
+  const panel = document.getElementById('controles-enlace-publico');
+  if (panel) morph(panel, controlesEnlacePublico());
+}
+function programarPublicacion(ms) {
+  if (!emision.ficha) return;
+  if (emision.ocupada) { emision.pendiente = true; return; }
+  clearTimeout(emision.reloj);
+  emision.reloj = setTimeout(actualizarPublicacion, ms == null ? 350 : ms);
+}
+function aleatorioHex(bytes) {
+  return Array.from(crypto.getRandomValues(new Uint8Array(bytes)), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+}
+function generarEnlacePublico() {
+  if (!leerFichaPublica()) {
+    if (!window.crypto || !crypto.getRandomValues) { aviso('Este navegador no puede generar una clave de publicación.'); return; }
+    guardar();
+    if (!guardadoOk) { aviso('Habilite el almacenamiento del navegador para poder administrar el enlace.'); return; }
+    if (!guardarFichaPublica({ id: aleatorioHex(16), secreto: aleatorioHex(32), escuelas: ui.pubEscuelas, confirmada: false, retirando: false })) return;
+  }
+  refrescarEnlacePublico();
+  programarPublicacion(0);
+}
+function retirarEnlacePublico() {
+  const f = leerFichaPublica();
+  if (!f || !cambiarFichaPublica(f.id, { retirando: true })) return;
+  emision.mensaje = '';
+  refrescarEnlacePublico();
+  programarPublicacion(0);
+}
+function actualizarNombresPublicos() {
+  const mostrar = ui.pubEscuelas;
+  const f = fichaPublicaGuardada();
+  if (f && !f.retirando && cambiarFichaPublica(f.id, { escuelas: mostrar })) programarPublicacion(0);
+}
+function copiarEnlacePublico() {
+  const f = leerFichaPublica();
+  if (!f || !f.confirmada || f.retirando) return;
+  const enlace = enlacePublico(f);
+  const mostrar = function () {
+    dialogo({ titulo: 'Copiar enlace público', cuerpoHtml: '<p>Seleccione y copie esta dirección para compartir el marcador.</p><input class="campo ancho" type="text" readonly aria-label="Enlace público" value="' + esc(enlace) + '">', aceptar: 'Cerrar' });
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(enlace).then(function () { aviso('Enlace público copiado.'); }, mostrar);
+  else mostrar();
+}
+function esOtraCompetencia(anterior, nueva) {
+  if (!tieneDatos(anterior)) return false;
+  const identificadores = function (e) {
+    return e.escuelas.map(function (x) { return x.id; }).concat(...NIVELES.map(function (nv) {
+      return e.niveles[nv.id].mesas.map(function (m) { return m.id; });
+    }));
+  };
+  const antes = new Set(identificadores(anterior));
+  return !identificadores(nueva).some(function (id) { return antes.has(id); });
+}
+async function solicitarPublicacion(ficha, metodo, contenido) {
+  const opciones = { method: metodo, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', headers: {} };
+  if (metodo !== 'GET') opciones.headers.Authorization = 'Bearer ' + ficha.secreto;
+  if (contenido) {
+    opciones.headers['Content-Type'] = 'application/json';
+    opciones.body = contenido;
+  }
+  const controlador = new AbortController();
+  opciones.signal = controlador.signal;
+  const reloj = setTimeout(function () { controlador.abort(); }, 15000);
+  try {
+    const r = await fetch(SERVICIO_PUBLICO + '/api/v/' + ficha.id, opciones);
+    if (!r.ok) {
+      const error = new Error('Publicación');
+      error.estado = r.status;
+      throw error;
+    }
+    return metodo === 'DELETE' ? null : await r.json();
+  } finally { clearTimeout(reloj); }
+}
+async function actualizarPublicacion() {
+  const f = leerFichaPublica();
+  if (!f || emision.ocupada) return;
+  emision.ocupada = true;
+  emision.pendiente = false;
+  let reintento = null;
+  try {
+    if (f.retirando) {
+      await solicitarPublicacion(f, 'DELETE');
+      if (fichaPublicaGuardada()?.id === f.id) guardarFichaPublica(null);
+      return;
+    }
+    // Una recarga, un conflicto o una respuesta perdida requiere leer la revisión confirmada.
+    if (emision.idConfirmado !== f.id || emision.revision < 0) {
+      if (f.confirmada || emision.idConfirmado === f.id) {
+        const remoto = await solicitarPublicacion(f, 'GET');
+        emision.revision = remoto.revision;
+        emision.contenido = JSON.stringify(remoto.datos);
+      } else {
+        emision.revision = 0;
+        emision.contenido = '';
+      }
+      emision.idConfirmado = f.id;
+    }
+    // Otra pestaña pudo cambiar la privacidad, los puntos o el evento durante la petición.
+    const vigente = leerFichaPublica();
+    if (!vigente || vigente.id !== f.id || vigente.retirando) { emision.pendiente = !!vigente; return; }
+    const datosGuardados = JSON.parse(localStorage.getItem(CLAVE));
+    if (!datosGuardados) throw new Error('Sin datos guardados');
+    const datos = datosPublicos(datosGuardados, !!vigente.escuelas);
+    const contenido = JSON.stringify(datos);
+    if (contenido !== emision.contenido) {
+      const r = await solicitarPublicacion(f, 'PUT', JSON.stringify({ datos: datos, revision: emision.revision }));
+      if (!Number.isSafeInteger(r.revision) || r.revision < 1) throw new Error('Revisión no válida');
+      emision.revision = r.revision;
+      emision.contenido = contenido;
+    }
+    const actual = fichaPublicaGuardada();
+    if (actual && actual.id === f.id && (!actual.confirmada || (actual.revision || 0) < emision.revision)) {
+      cambiarFichaPublica(f.id, { confirmada: true, revision: emision.revision });
+    }
+    emision.fallos = 0;
+    emision.mensaje = '';
+  } catch (e) {
+    if (fichaPublicaGuardada()?.id !== f.id) return;
+    emision.fallos++;
+    if (e.estado === 409) {
+      emision.revision = -1;
+      reintento = 200;
+    } else if (e.estado === 410 || (e.estado === 404 && f.confirmada)) {
+      guardarFichaPublica(null);
+      aviso('El enlace público se ha retirado.');
+    } else if (e.estado === 400 || e.estado === 413 || e.estado === 422) {
+      emision.mensaje = 'El marcador excede los límites de publicación o contiene datos que el visor no admite.';
+    } else if (e.estado === 403) {
+      emision.mensaje = 'El servicio rechazó la clave de publicación de este navegador.';
+    } else {
+      emision.mensaje = f.retirando ? 'Retiro pendiente. Mantenga abierto el archivo para que se reintente la conexión.' : 'Publicación pendiente. Se reintentará la conexión automáticamente.';
+      reintento = Math.min(30000, 1500 * Math.pow(2, Math.min(5, emision.fallos - 1)));
+    }
+  } finally {
+    emision.ocupada = false;
+    refrescarEnlacePublico();
+    if (emision.pendiente || reintento != null) programarPublicacion(emision.pendiente ? 0 : reintento);
+  }
 }
 
 /* ---------- Vista: datos y reglas ---------- */
@@ -2412,8 +2697,8 @@ function seccionSinc() {
   }
   return '<section class="bloque" data-k="sinc"><h3>Sincronización en línea</h3>' +
     '<p class="aviso-linea' + (problema ? ' atencion' : '') + '">' + linea + '</p>' +
-    '<p class="ayuda">El enlace de invitación conecta otro equipo con estos mismos datos; quien lo reciba puede ver y modificar los resultados.</p>' +
-    '<div class="acciones"><button type="button" class="btn primario" data-acc="sinc-invitar">Copiar enlace de invitación</button>' +
+    '<p class="ayuda">Use este enlace para conectar otro equipo del jurado. Quien lo reciba podrá modificar los resultados.</p>' +
+    '<div class="acciones"><button type="button" class="btn primario" data-acc="sinc-invitar">Copiar enlace de edición del jurado</button>' +
     '<button type="button" class="btn" data-acc="sinc-ahora"' + (sinc.detenida ? ' disabled' : '') + '>Sincronizar ahora</button>' +
     '<button type="button" class="btn peligro" data-acc="sinc-desconectar">Desconectar este equipo</button></div></section>';
 }
@@ -2458,6 +2743,7 @@ function clasificarTodo() {
   return clas;
 }
 function render() {
+  if (ui.tab !== 'publica') pausarRotacionPublica();
   const clas = clasificarTodo();
   const copa = clasificarCopa(estado, clas);
   document.documentElement.setAttribute('data-tema', ui.tema);
@@ -2911,6 +3197,7 @@ function importarRespaldo(texto) {
   }).then(function (r) {
     if (!r) return;
     const resultado = r.modo === 'todo' ? nuevo : incorporarNiveles(estado, nuevo, r.niveles);
+    if (r.modo === 'todo' && emision.ficha && esOtraCompetencia(estado, resultado)) retirarEnlacePublico();
     ejecutar([{ t: 'todo', estado: resultado }]);
     aviso('Respaldo cargado.');
   });
@@ -3024,7 +3311,7 @@ function alCambiar(ev) {
     case 'pub-orden': ui.pubOrden = el.value === 'mesa' ? 'mesa' : 'posicion'; guardarUi(); render(); break;
     case 'pub-escuelas':
       ui.pubEscuelas = el.checked;
-      if (!el.checked && ui.pubNivel === 'copa') ui.pubNivel = 'elemental';
+      actualizarNombresPublicos();
       guardarUi();
       render();
       break;
@@ -3055,19 +3342,29 @@ function alPulsar(ev) {
     case 'insertar-escuela': insertarEscuela(d.n, d.id, b); break;
     case 'add-mesas': anadirMesas(d.n); break;
     case 'del-mesa': eliminarMesa(d.n, d.id); break;
-    case 'pub-nivel': ui.pubNivel = d.v; guardarUi(); render(); break;
+    case 'pub-nivel': pausarRotacionPublica(); ui.pubNivel = d.v; guardarUi(); render(); break;
+    case 'pub-rotacion': alternarRotacionPublica(); break;
     case 'pantalla-completa': {
       const lienzo = document.getElementById('lienzo-publico');
-      if (document.fullscreenElement) document.exitFullscreen();
-      else if (lienzo && lienzo.requestFullscreen) lienzo.requestFullscreen().catch(function () { aviso('El navegador no permitió la pantalla completa.'); });
+      const activa = document.fullscreenElement || document.webkitFullscreenElement;
+      const elemento = activa ? document : lienzo;
+      const accion = activa ? document.exitFullscreen || document.webkitExitFullscreen : lienzo.requestFullscreen || lienzo.webkitRequestFullscreen;
+      if (accion) Promise.resolve(accion.call(elemento)).catch(function () { aviso('El navegador no permitió cambiar la pantalla completa.'); });
       else aviso('El navegador no permite la pantalla completa.');
       break;
     }
+    case 'pub-generar': generarEnlacePublico(); break;
+    case 'pub-copiar': copiarEnlacePublico(); break;
+    case 'pub-retirar':
+      dialogo({ titulo: 'Retirar enlace público', cuerpoHtml: '<p>Quienes abran este enlace dejarán de ver los resultados. Podrá generar otro enlace para compartirlos de nuevo.</p>', aceptar: 'Retirar enlace', peligro: true })
+        .then(function (ok) { if (ok) retirarEnlacePublico(); });
+      break;
+    case 'pub-reintentar': programarPublicacion(0); break;
     case 'exportar-json': exportarRespaldo(); break;
     case 'importar-json': document.getElementById('archivo-respaldo').click(); break;
     case 'csv': exportarCsv(d.v); break;
     case 'ejemplo': {
-      const cargar = function () { ejecutar([{ t: 'todo', estado: datosDeEjemplo() }]); aviso('Datos de ejemplo cargados.'); };
+      const cargar = function () { retirarEnlacePublico(); ejecutar([{ t: 'todo', estado: datosDeEjemplo() }]); aviso('Datos de ejemplo cargados.'); };
       if (!hayDatos()) { cargar(); break; }
       dialogo({ titulo: 'Cargar datos de ejemplo', cuerpoHtml: '<p>Los datos de ejemplo sustituyen las mesas, escuelas y puntuaciones actuales.' + avisoDeEquipos() + '</p>', aceptar: 'Sustituir', peligro: true })
         .then(function (ok) { if (ok) cargar(); });
@@ -3078,7 +3375,7 @@ function alPulsar(ev) {
         titulo: 'Borrar todos los datos',
         cuerpoHtml: '<p>Se eliminan todas las mesas, escuelas, puntuaciones e incidencias' + (sincActiva() ? ' en todos los equipos conectados.' : ' guardadas en este navegador.') + '</p>',
         aceptar: 'Borrar todo', peligro: true
-      }).then(function (ok) { if (ok) { ejecutar([{ t: 'todo', estado: estadoInicial() }]); aviso('Datos borrados.'); } });
+      }).then(function (ok) { if (ok) { retirarEnlacePublico(); ejecutar([{ t: 'todo', estado: estadoInicial() }]); aviso('Datos borrados.'); } });
       break;
     case 'sinc-conectar': {
       const u = document.getElementById('sinc-url');
@@ -3398,6 +3695,7 @@ function iniciar() {
     const cargado = texto ? sanear(JSON.parse(texto)) : null;
     if (cargado) estado = cargado;
   } catch (e) { /* sin datos guardados */ }
+  leerFichaPublica();
   leerSinc();
   actualizarNombrePredeterminado();
   const conMesas = NIVELES.find(function (nv) { return estado.niveles[nv.id].mesas.length > 0; });
@@ -3434,10 +3732,15 @@ function iniciar() {
       let nuevo = null;
       try { nuevo = sanear(JSON.parse(ev.newValue)); } catch (e) { nuevo = null; }
       if (!nuevo) return;
+      if (emision.ficha) programarPublicacion();
       estado = nuevo;
       ultimaClave = '';
       render();
       sincronizarCasillaActiva();
+    } else if (ev.key === CLAVE_PUBLICA) {
+      leerFichaPublica();
+      if (ui.tab === 'publica') render();
+      programarPublicacion();
     } else if (ev.key === CLAVE_SINC) {
       const antes = sinc.url;
       leerSinc();
@@ -3445,7 +3748,7 @@ function iniciar() {
       render();
     }
   });
-  window.addEventListener('online', function () { if (sincActiva()) programar(0); });
+  window.addEventListener('online', function () { if (sincActiva()) programar(0); programarPublicacion(0); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && sincActiva()) programar(0); });
   window.addEventListener('beforeunload', function (ev) {
     if (puntoEnEdicion) confirmarPunto(puntoEnEdicion);
@@ -3454,6 +3757,7 @@ function iniciar() {
   });
   render();
   if (sincActiva()) programar(0);
+  programarPublicacion();
   atenderInvitacion();
 }
 
