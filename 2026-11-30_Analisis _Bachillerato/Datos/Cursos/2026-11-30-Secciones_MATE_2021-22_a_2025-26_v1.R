@@ -37,10 +37,21 @@ periodos <- c("Primer semestre", "Segundo semestre", "Verano")
 # departamentos del mismo archivo se trata como genérico (docente no identificado).
 max_departamentos_por_docente <- 10
 
+# Nombramiento del docente según el campo Instructor Employment Category; los
+# demás valores del campo figuran como "No definido".
+nombramientos <- c("Fulltime-Regular" = "Regular a tiempo completo", "Fulltime-Temporary" = "Temporero a tiempo completo",
+                   "Parttime-Temporary" = "Temporero a tiempo parcial", "Estudiante Semestre" = "Estudiante",
+                   "Estudiante Verano" = "Estudiante")
+lista_nombramientos <- c("Regular a tiempo completo", "Temporero a tiempo completo", "Temporero a tiempo parcial",
+                         "Estudiante", "No definido")
+lista_grados <- c("Doctorado", "Maestría", "No definido")
+sin_docente  <- "Sin docente identificado"
+
 url_tablero <- paste0("https://app.powerbi.com/view?r=eyJrIjoiNTRhZWZjNWUtODU2Ny00ZDM0LThhYTYtZDcyY2VlMGI2NjZkIiwidCI6IjBkZmE1",
                       "ZGMwLTAzNmYtNDYxNS05OWU0LTk0YWY4MjJmMmI4NCIsImMiOjF9")
 url_horario_c52 <- "https://math.uprrp.edu/wp-content/uploads/2026/01/horarioC52_v2.pdf"
 url_horario_c41 <- "https://math.uprrp.edu/wp-content/uploads/2024/05/Horario_2024_2025_1.pdf"
+url_programa    <- "https://math.uprrp.edu/undergraduate-program/"
 
 # ------------------------------------------------------- 1. Lectura de datos
 # Cada archivo viene en formato largo: dos columnas (ColumnName, Value) y 29
@@ -90,6 +101,8 @@ leer_anio <- function(anio) {
   identificado <- grepl("^[0-9]+$", d[["Instructor Id"]]) & !(d[["Instructor Id"]] %in% genericos)
   regular      <- grepl("^(0[0-9][0-9]|0U1)$", d[["Section"]])
   subgraduado  <- d[["Course Level"]] == "Undergraduate"
+  categoria    <- d[["Instructor Employment Category"]]
+  rango        <- d[["Instructor Grade"]]                 # el último componente es el grado académico
 
   data.frame(
     anio        = paste0(substr(anio, 1, 5), substr(anio, 8, 9)),       # 2021-2022 -> 2021-22
@@ -108,6 +121,11 @@ leer_anio <- function(anio) {
     id_docente  = ifelse(identificado, d[["Instructor Id"]], NA_character_),
     sesion      = d[["Academic Session"]],
     archivo     = paste0("Cursos_", anio, ".csv"),
+    nombramiento  = ifelse(!identificado, sin_docente,
+                    ifelse(categoria %in% names(nombramientos), unname(nombramientos[categoria]), "No definido")),
+    grado_docente = ifelse(!identificado, sin_docente,
+                    ifelse(grepl("\\.DOCTORADO$", rango), "Doctorado",
+                    ifelse(grepl("\\.MAESTRIA$", rango), "Maestría", "No definido"))),
     stringsAsFactors = FALSE
   )
 }
@@ -170,6 +188,27 @@ tipo_registros  <- cero(tapply(secciones$estudiantes, list(secciones$anio, secci
 tipo_matriculas <- cero(tapply(secciones$estudiantes, list(secciones$anio, secciones$tipo_f), sum))
 secciones$tipo_f <- NULL
 
+# 2.5 Secciones regulares subgraduadas según el nombramiento y el grado del docente
+sub_sem$nombramiento_f <- factor(sub_sem$nombramiento, levels = c(lista_nombramientos, sin_docente))
+sub_sem$grado_f        <- factor(sub_sem$grado_docente, levels = c(lista_grados, sin_docente))
+grupo_nombramiento <- table(sub_sem$grupo, sub_sem$nombramiento_f)
+grupo_grado        <- table(sub_sem$grupo, sub_sem$grado_f)
+
+# 2.6 Docentes identificados por periodo y nombramiento: cada docente cuenta una
+# vez por periodo, con los datos de su primera sección regular.
+primera <- regulares[regulares$docente != "No identificado" &
+                     !duplicated(regulares[, c("anio", "periodo", "docente")]), ]
+primera$periodo_f <- factor(paste(primera$anio, primera$periodo),
+                            levels = paste(clave_periodo$anio, clave_periodo$periodo))
+docentes_nombramiento <- table(primera$periodo_f, factor(primera$nombramiento, levels = lista_nombramientos))
+docentes_grado        <- table(primera$periodo_f, factor(primera$grado_docente, levels = lista_grados))
+
+# 2.7 Oferta de cada curso subgraduado por semestre
+semestres <- data.frame(anio = rep(etiquetas_anio, each = 2), periodo = rep(periodos[1:2], times = length(etiquetas_anio)),
+                        stringsAsFactors = FALSE)
+sub_sem$semestre_f <- factor(paste(sub_sem$anio, sub_sem$periodo), levels = paste(semestres$anio, semestres$periodo))
+oferta <- table(factor(sub_sem$curso, levels = cursos$curso), sub_sem$semestre_f)
+
 cat("\nSecciones regulares subgraduadas por año académico y grupo (primer y segundo semestre)\n")
 print(addmargins(anio_secciones))
 cat("\nMatrículas en esas secciones\n")
@@ -178,6 +217,14 @@ cat("\nSecciones regulares, matrículas y docentes por periodo académico\n")
 print(por_periodo, row.names = FALSE)
 cat("\nRegistros por tipo de sección (todos los periodos y niveles)\n")
 print(addmargins(tipo_registros))
+cat("\nSecciones regulares subgraduadas por grupo y nombramiento del docente (primer y segundo semestre)\n")
+print(addmargins(grupo_nombramiento))
+cat("\nSecciones regulares subgraduadas por grupo y grado académico del docente\n")
+print(addmargins(grupo_grado))
+cat("\nDocentes identificados por periodo y nombramiento\n")
+print(addmargins(docentes_nombramiento, 2))
+cat("\nSemestres con oferta de cada curso subgraduado (de 10)\n")
+print(rowSums(oferta > 0))
 
 # ------------------------------------------------- 3. Libro de Excel
 # Las hojas de resumen llevan fórmulas sobre la hoja "Secciones", de modo que
@@ -187,7 +234,8 @@ ultima <- n_reg + 1                                    # última fila de datos e
 rng <- function(col) sprintf("Secciones!$%s$2:$%s$%d", col, col, ultima)
 # Columnas de "Secciones": A año, B periodo, C curso, D sección, E grupo, F tipo,
 # G estudiantes, H bajas, I nivel, J actividad, K docente, L sesión, M archivo,
-# N y O marcan la primera sección regular de cada docente en el periodo.
+# N y O marcan la primera sección regular de cada docente en el periodo,
+# P nombramiento del docente, Q grado académico del docente.
 
 wb <- createWorkbook()
 modifyBaseFont(wb, fontSize = 10, fontName = "Arial")
@@ -320,6 +368,111 @@ writeData(wb, h, paste("Los resúmenes de las demás hojas cuentan solo las secc
 formato(h, 2, 8, c(16, 12, 12, 13, 13, 13, 13, 12), ultima_fila = 8, cols_num = 2:8)
 addStyle(wb, h, est_negrita, rows = 8, cols = 1:8, gridExpand = TRUE, stack = TRUE)
 
+# ---- Hoja "Oferta por semestre"
+h <- "Oferta por semestre"
+addWorksheet(wb, h)
+writeData(wb, h, "Secciones regulares de los cursos MATE subgraduados, por curso y semestre", startRow = 1)
+fila(h, c("Curso", "Grupo", paste0(semestres$anio, ", ", tolower(semestres$periodo)), "Semestres con oferta",
+          "Secciones", "Matrículas", "Matrículas por sección"), 2)
+filas <- 2 + seq_len(n_cur)
+writeData(wb, h, cursos, startRow = 3, colNames = FALSE)
+for (j in seq_len(nrow(semestres))) {
+  writeFormula(wb, h, sprintf('COUNTIFS(%s,$A%d,%s,"%s",%s,"%s",%s,"Regular")', rng("C"), filas, rng("A"),
+                              semestres$anio[j], rng("B"), semestres$periodo[j], rng("F")),
+               startCol = 2 + j, startRow = 3)
+}
+writeFormula(wb, h, sprintf('COUNTIF(C%d:L%d,">0")', filas, filas), startCol = 13, startRow = 3)
+writeFormula(wb, h, sprintf("SUM(C%d:L%d)", filas, filas), startCol = 14, startRow = 3)
+writeFormula(wb, h, sprintf('SUMIFS(%s,%s,$A%d,%s,"Regular",%s,"<>Verano")', rng("G"), rng("C"), filas, rng("F"),
+                            rng("B")), startCol = 15, startRow = 3)
+writeFormula(wb, h, sprintf("O%d/N%d", filas, filas), startCol = 16, startRow = 3)
+ult <- 2 + n_cur
+writeData(wb, h, "Total", startRow = ult + 1)
+for (j in c(3:12, 14:15)) writeFormula(wb, h, sprintf("SUM(%s3:%s%d)", LETTERS[j], LETTERS[j], ult), startCol = j,
+                                       startRow = ult + 1)
+writeFormula(wb, h, sprintf("O%d/N%d", ult + 1, ult + 1), startCol = 16, startRow = ult + 1)
+writeData(wb, h, paste("Cuenta las secciones con código regular del primer y el segundo semestre; no incluye las",
+                       "sesiones de verano. Matrículas por sección: matrículas ÷ secciones."), startRow = ult + 3)
+writeData(wb, h, paste0("Cursos de concentración del bachillerato según la página del programa (", url_programa,
+                        "): MATE 3152, 3325, 3153, 4009, 4031, 4081, 5001, 5002 y 5201, más Seminario I y Seminario ",
+                        "II; MATE 3151 es requisito de educación general. En los horarios del Departamento, MATE 3070 ",
+                        "es Seminario I y MATE 3170 es Seminario Sub-graduado II."), startRow = ult + 4)
+formato(h, 2, 16, c(13, 27, rep(11, 10), 11, 10, 11, 11), ultima_fila = ult + 1, cols_num = 3:15)
+addStyle(wb, h, createStyle(numFmt = "0.0"), rows = 3:(ult + 1), cols = 16, gridExpand = TRUE, stack = TRUE)
+addStyle(wb, h, est_negrita, rows = ult + 1, cols = 1:16, gridExpand = TRUE, stack = TRUE)
+
+# ---- Hoja "Docentes por semestre"
+h <- "Docentes por semestre"
+addWorksheet(wb, h)
+writeData(wb, h, paste("Docentes identificados en las secciones regulares de cursos MATE, por periodo académico,",
+                       "nombramiento y grado académico"), startRow = 1)
+fila(h, c("Año académico", "Periodo", "Docentes identificados", "Regular a tiempo completo",
+          "Temporero a tiempo completo", "Temporero a tiempo parcial", "Estudiante", "Nombramiento no definido",
+          "Con doctorado", "Con maestría", "Grado no definido"), 2)
+filas <- 2 + seq_len(n_per)
+writeData(wb, h, clave_periodo, startRow = 3, colNames = FALSE)
+base <- sprintf("%s,%s,$A%d,%s,$B%d", rng("N"), rng("A"), filas, rng("B"), filas)
+writeFormula(wb, h, sprintf("SUMIFS(%s)", base), startCol = 3, startRow = 3)
+for (k in seq_along(lista_nombramientos)) {
+  writeFormula(wb, h, sprintf('SUMIFS(%s,%s,"%s")', base, rng("P"), lista_nombramientos[k]), startCol = 3 + k,
+               startRow = 3)
+}
+for (k in seq_along(lista_grados)) {
+  writeFormula(wb, h, sprintf('SUMIFS(%s,%s,"%s")', base, rng("Q"), lista_grados[k]), startCol = 8 + k, startRow = 3)
+}
+writeData(wb, h, paste("Cada docente cuenta una vez por periodo, con el nombramiento y el grado de su primera sección",
+                       "regular (columnas N, P y Q de la hoja “Secciones”). Incluye las secciones subgraduadas y",
+                       "graduadas."), startRow = 2 + n_per + 2)
+writeData(wb, h, paste("Nombramiento: campo Instructor Employment Category. Grado académico: campo Instructor Grade;",
+                       "“no definido” incluye a los docentes en puestos directivos, cuyo rango académico no figura en",
+                       "el conjunto de datos. Véase la hoja “Notas”."), startRow = 2 + n_per + 3)
+formato(h, 2, 11, c(14, 17, 13, 13, 13, 13, 12, 14, 12, 12, 12), ultima_fila = 2 + n_per, cols_num = 3:11)
+
+# ---- Hoja "Secciones por nombramiento"
+h <- "Secciones por nombramiento"
+addWorksheet(wb, h)
+writeData(wb, h, paste("Secciones regulares de los cursos MATE subgraduados según el nombramiento y el grado académico",
+                       "del docente, por grupo de cursos y año académico (primer y segundo semestre)"), startRow = 1)
+fila(h, c("Grupo de cursos", "Año académico", "Regular a tiempo completo", "Temporero a tiempo completo",
+          "Temporero a tiempo parcial", "Estudiante", "Nombramiento no definido", sin_docente, "Total de secciones",
+          "Docente con doctorado", "Docente con maestría", "Grado no definido"), 2)
+n_anios <- length(etiquetas_anio)
+cols_valor <- LETTERS[3:12]                            # columnas C a L
+for (b in seq_along(grupos)) {
+  f0 <- 3 + (n_anios + 1) * (b - 1)                    # primera fila del bloque
+  filas <- f0 + seq_len(n_anios) - 1
+  writeData(wb, h, data.frame(grupos[b], c(etiquetas_anio, "Total"), stringsAsFactors = FALSE), startRow = f0,
+            colNames = FALSE)
+  crit <- sprintf('%s,$A%d,%s,$B%d,%s,"Regular",%s,"<>Verano"', rng("E"), filas, rng("A"), filas, rng("F"), rng("B"))
+  valores <- c(lista_nombramientos, sin_docente)
+  for (k in seq_along(valores)) {
+    writeFormula(wb, h, sprintf('COUNTIFS(%s,%s,"%s")', crit, rng("P"), valores[k]), startCol = 2 + k, startRow = f0)
+  }
+  writeFormula(wb, h, sprintf("SUM(C%d:H%d)", filas, filas), startCol = 9, startRow = f0)
+  for (k in seq_along(lista_grados)) {
+    writeFormula(wb, h, sprintf('COUNTIFS(%s,%s,"%s")', crit, rng("Q"), lista_grados[k]), startCol = 9 + k,
+                 startRow = f0)
+  }
+  for (j in 3:12) writeFormula(wb, h, sprintf("SUM(%s%d:%s%d)", LETTERS[j], f0, LETTERS[j], f0 + n_anios - 1),
+                               startCol = j, startRow = f0 + n_anios)
+}
+f0 <- 3 + (n_anios + 1) * length(grupos)
+filas <- f0 + seq_len(n_anios) - 1
+writeData(wb, h, data.frame("Total subgraduado", c(etiquetas_anio, "Total"), stringsAsFactors = FALSE), startRow = f0,
+          colNames = FALSE)
+for (j in 3:12) {
+  writeFormula(wb, h, sprintf("%s%d+%s%d+%s%d", LETTERS[j], 2 + seq_len(n_anios), LETTERS[j], 8 + seq_len(n_anios),
+                              LETTERS[j], 14 + seq_len(n_anios)), startCol = j, startRow = f0)
+  writeFormula(wb, h, sprintf("SUM(%s%d:%s%d)", LETTERS[j], f0, LETTERS[j], f0 + n_anios - 1), startCol = j,
+               startRow = f0 + n_anios)
+}
+ult_n <- f0 + n_anios
+writeData(wb, h, paste("Cuenta secciones, no docentes. Nombramiento y grado académico del docente de cada sección:",
+                       "columnas P y Q de la hoja “Secciones”. Las columnas C a H suman el total de secciones; las",
+                       "columnas J a L, más la H, también."), startRow = ult_n + 2)
+formato(h, 2, 12, c(27, 14, 13, 13, 13, 12, 14, 14, 12, 13, 13, 12), ultima_fila = ult_n, cols_num = 3:12)
+addStyle(wb, h, est_negrita, rows = seq(8, ult_n, by = n_anios + 1), cols = 1:12, gridExpand = TRUE, stack = TRUE)
+
 # ---- Hoja "Secciones": un registro por fila
 h <- "Secciones"
 addWorksheet(wb, h)
@@ -336,7 +489,10 @@ writeFormula(wb, h, sprintf(paste0('IF(AND(F%d="Regular",K%d<>"No identificado")
 writeFormula(wb, h, sprintf(paste0('IF(AND(F%d="Regular",K%d<>"No identificado",I%d="Subgraduado"),IF(COUNTIFS($A$2:A%d,A%d,',
                                    '$B$2:B%d,B%d,$F$2:F%d,"Regular",$I$2:I%d,"Subgraduado",$K$2:K%d,K%d)=1,1,0),0)'),
                             i, i, i, i, i, i, i, i, i, i, i), startCol = 15, startRow = 2)
-formato(h, 1, 15, c(13, 17, 11, 9, 26, 21, 12, 8, 13, 24, 16, 30, 22, 14, 16), titulo = FALSE)
+tabla_docente <- secciones[, c("nombramiento", "grado_docente")]
+names(tabla_docente) <- c("Nombramiento del docente", "Grado académico del docente")
+writeData(wb, h, tabla_docente, startCol = 16, startRow = 1)
+formato(h, 1, 17, c(13, 17, 11, 9, 26, 21, 12, 8, 13, 24, 16, 30, 22, 14, 16, 26, 24), titulo = FALSE)
 addStyle(wb, h, est_texto, rows = i, cols = 4, gridExpand = TRUE, stack = TRUE)
 freezePane(wb, h, firstRow = TRUE)
 
@@ -381,7 +537,20 @@ notas <- c(
          "59 listadas; las secciones 001 de MATE 3171 y 002 de MATE 3026 no figuran en el conjunto de datos (",
          url_horario_c41, ")."),
   paste0("Pendiente. Confirmar el significado de los códigos de sección especiales (150, 190, 300, 625, 650, 901, 2U1 ",
-         "y siglas de recintos, entre otros).")
+         "y siglas de recintos, entre otros)."),
+  paste0("Nombramiento y grado académico del docente. Columnas P y Q de la hoja “Secciones”. Nombramiento: campo ",
+         "Instructor Employment Category del conjunto de datos: “Fulltime-Regular” (regular a tiempo completo), ",
+         "“Fulltime-Temporary” (temporero a tiempo completo), “Parttime-Temporary” (temporero a tiempo parcial), ",
+         "“Estudiante Semestre” y “Estudiante Verano” (estudiante); los demás valores figuran como “No definido”. ",
+         "Grado académico: último componente del campo Instructor Grade (“DOCTORADO” o “MAESTRIA”); “No definido” en ",
+         "los demás casos, entre ellos los docentes en puestos directivos, cuyo rango académico no figura en el ",
+         "conjunto de datos. Las secciones sin docente identificado llevan “Sin docente identificado” en ambas ",
+         "columnas."),
+  paste0("Docentes y secciones por nombramiento. En la hoja “Docentes por semestre” cada docente cuenta una vez por ",
+         "periodo, con los datos de su primera sección regular; en ningún periodo un mismo docente figura con más de ",
+         "un nombramiento o grado. La hoja “Secciones por nombramiento” cuenta secciones, no docentes."),
+  paste0("Oferta por semestre. La hoja “Oferta por semestre” cuenta las secciones regulares de cada curso ",
+         "subgraduado en cada uno de los diez semestres de 2021-22 a 2025-26; no incluye las sesiones de verano.")
 )
 writeData(wb, h, notas, startRow = 1, colNames = FALSE)
 addStyle(wb, h, est_nota, rows = seq_along(notas), cols = 1)
@@ -395,10 +564,13 @@ cat("\nLibro guardado en:", normalizePath(salida), "\n")
 # ----------------------------------------- 4. Cifras de control
 # Totales obtenidos con los archivos descargados el 30 de noviembre de 2026.
 control <- c(registros = 931, secciones = 566, matriculas = 13132, educacion_general = 76, servicio = 402,
-             propias = 88)
+             propias = 88, regular_tiempo_completo = 213, temporeros = 288, propias_regular = 68)
 obtenido <- c(registros = n_reg, secciones = sum(anio_secciones), matriculas = sum(anio_matriculas),
               educacion_general = sum(anio_secciones[, grupos[1]]), servicio = sum(anio_secciones[, grupos[2]]),
-              propias = sum(anio_secciones[, grupos[3]]))
+              propias = sum(anio_secciones[, grupos[3]]),
+              regular_tiempo_completo = sum(grupo_nombramiento[, lista_nombramientos[1]]),
+              temporeros = sum(grupo_nombramiento[, lista_nombramientos[2:3]]),
+              propias_regular = grupo_nombramiento[grupos[3], lista_nombramientos[1]])
 if (all(obtenido == control)) {
   cat("Las cifras de control coinciden con las del 30 de noviembre de 2026.\n")
 } else {
